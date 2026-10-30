@@ -1,5 +1,7 @@
 # Nexa — tableau de suivi de projet
 
+**Démo en ligne :** https://dashboard-nexa.onrender.com/
+
 Nexa est une application web de suivi de projets et de tâches. Elle permet de créer des projets, de suivre leur avancement dans un tableau Kanban, de partager un projet avec d’autres comptes Nexa et de consulter les échéances et l’activité.
 
 L’application est composée d’une interface React/Vite, d’une API Node.js/Express et d’une base PostgreSQL. Les projets, les tâches, les comptes et les événements d’activité sont stockés dans PostgreSQL.
@@ -131,11 +133,11 @@ Les préférences générales, l’apparence et les options de notifications son
 
 Le partage s’effectue depuis la fiche d’un projet, en renseignant l’adresse e-mail d’un compte Nexa existant. Le propriétaire peut retirer les membres et leur attribuer un rôle :
 
-| Rôle | Autorisations sur les tâches du projet |
-| --- | --- |
-| Lecteur | Consulter le projet et ses tâches |
-| Contributeur | Créer et modifier des tâches |
-| Éditeur | Créer, modifier et supprimer des tâches |
+| Rôle         | Autorisations sur les tâches du projet  |
+| ------------ | --------------------------------------- |
+| Lecteur      | Consulter le projet et ses tâches       |
+| Contributeur | Créer et modifier des tâches            |
+| Éditeur      | Créer, modifier et supprimer des tâches |
 
 Le propriétaire conserve la gestion du projet et de ses membres. Les projets partagés apparaissent dans l’espace des personnes invitées. L’interface actualise les projets, les tâches et l’activité partagés périodiquement.
 
@@ -151,12 +153,12 @@ Les mots de passe des comptes sont hachés côté serveur avec scrypt. La sessio
 
 Le fichier `server/.env.example` documente les variables de l’API :
 
-| Variable | Valeur locale indiquée | Description |
-| --- | --- | --- |
-| `PORT` | `3000` | Port de l’API |
-| `DATABASE_URL` | `postgresql://postgres:postgres@127.0.0.1:5433/project_dashboard` | Connexion à PostgreSQL publiée par Docker Compose |
-| `CLIENT_URL` | `http://localhost:5173` | Origine de l’interface autorisée par CORS |
-| `SESSION_SECRET` | À remplacer | Secret de signature des sessions, au moins 32 caractères aléatoires |
+| Variable         | Valeur locale indiquée                                            | Description                                                         |
+| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `PORT`           | `3000`                                                            | Port de l’API                                                       |
+| `DATABASE_URL`   | `postgresql://postgres:postgres@127.0.0.1:5433/project_dashboard` | Connexion à PostgreSQL publiée par Docker Compose                   |
+| `CLIENT_URL`     | `http://localhost:5173`                                           | Origine de l’interface autorisée par CORS                           |
+| `SESSION_SECRET` | À remplacer                                                       | Secret de signature des sessions, au moins 32 caractères aléatoires |
 
 Docker Compose publie PostgreSQL sur le port **5433** de l’ordinateur et utilise le port **5432** à l’intérieur du conteneur. Modifie `DATABASE_URL` si tu changes le port, la base ou les identifiants.
 
@@ -164,17 +166,17 @@ Docker Compose publie PostgreSQL sur le port **5433** de l’ordinateur et utili
 
 À exécuter depuis la racine du projet :
 
-| Commande | Action |
-| --- | --- |
-| `npm run dev` | Démarre PostgreSQL, l’API et l’interface |
-| `docker compose stop postgres` | Arrête PostgreSQL sans supprimer les données |
-| `docker compose start postgres` | Redémarre le conteneur PostgreSQL existant |
-| `docker compose down` | Arrête et retire le conteneur ; le volume de données est conservé |
-| `npm run build --prefix client` | Génère la version de production de l’interface dans `client/dist/` |
-| `npm run lint --prefix client` | Lance Oxlint sur l’interface |
-| `npm start --prefix server` | Lance l’API sans le mode de développement Nodemon |
-| `docker compose -f docker-compose.test.yml up -d --wait` | Démarre la base PostgreSQL réservée aux tests |
-| `npm test --prefix server` | Lance Jest exclusivement sur la base PostgreSQL de test |
+| Commande                                                 | Action                                                             |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                                            | Démarre PostgreSQL, l’API et l’interface                           |
+| `docker compose stop postgres`                           | Arrête PostgreSQL sans supprimer les données                       |
+| `docker compose start postgres`                          | Redémarre le conteneur PostgreSQL existant                         |
+| `docker compose down`                                    | Arrête et retire le conteneur ; le volume de données est conservé  |
+| `npm run build --prefix client`                          | Génère la version de production de l’interface dans `client/dist/` |
+| `npm run lint --prefix client`                           | Lance Oxlint sur l’interface                                       |
+| `npm start --prefix server`                              | Lance l’API sans le mode de développement Nodemon                  |
+| `docker compose -f docker-compose.test.yml up -d --wait` | Démarre la base PostgreSQL réservée aux tests                      |
+| `npm test --prefix server`                               | Lance Jest exclusivement sur la base PostgreSQL de test            |
 
 Pour arrêter l’ensemble des processus lancés par `npm run dev`, fais **Ctrl+C** dans le terminal.
 
@@ -184,28 +186,28 @@ Pour arrêter l’ensemble des processus lancés par `npm run dev`, fais **Ctrl+
 
 Toutes les routes de données et de compte nécessitent une session valide, sauf l’inscription, la connexion et la vérification de santé.
 
-| Méthode et route | Usage |
-| --- | --- |
-| `GET /api/health` | Vérifier que l’API répond |
-| `POST /api/auth/register` | Créer un compte |
-| `POST /api/auth/login` | Ouvrir une session |
-| `GET /api/auth/me` | Lire le compte connecté |
-| `POST /api/auth/logout` | Fermer la session |
-| `PATCH /api/auth/profile` | Modifier le profil |
-| `POST /api/auth/change-password` | Changer le mot de passe |
-| `DELETE /api/auth/account` | Supprimer le compte après vérification du mot de passe |
-| `GET /api/projects` | Lister les projets accessibles |
-| `POST /api/projects` | Créer un projet |
-| `PATCH /api/projects/:id` | Modifier un projet |
-| `DELETE /api/projects/:id` | Supprimer un projet |
-| `POST /api/projects/:id/members` | Partager un projet avec un compte existant |
-| `PATCH /api/projects/:id/members/:memberId` | Modifier le rôle d’un membre |
-| `DELETE /api/projects/:id/members/:memberId` | Retirer un membre |
-| `GET /api/tasks` | Lister les tâches accessibles |
-| `POST /api/tasks` | Créer une tâche |
-| `PATCH /api/tasks/:id` | Modifier une tâche |
-| `DELETE /api/tasks/:id` | Supprimer une tâche |
-| `GET /api/activity` | Consulter l’historique d’activité |
+| Méthode et route                             | Usage                                                  |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `GET /api/health`                            | Vérifier que l’API répond                              |
+| `POST /api/auth/register`                    | Créer un compte                                        |
+| `POST /api/auth/login`                       | Ouvrir une session                                     |
+| `GET /api/auth/me`                           | Lire le compte connecté                                |
+| `POST /api/auth/logout`                      | Fermer la session                                      |
+| `PATCH /api/auth/profile`                    | Modifier le profil                                     |
+| `POST /api/auth/change-password`             | Changer le mot de passe                                |
+| `DELETE /api/auth/account`                   | Supprimer le compte après vérification du mot de passe |
+| `GET /api/projects`                          | Lister les projets accessibles                         |
+| `POST /api/projects`                         | Créer un projet                                        |
+| `PATCH /api/projects/:id`                    | Modifier un projet                                     |
+| `DELETE /api/projects/:id`                   | Supprimer un projet                                    |
+| `POST /api/projects/:id/members`             | Partager un projet avec un compte existant             |
+| `PATCH /api/projects/:id/members/:memberId`  | Modifier le rôle d’un membre                           |
+| `DELETE /api/projects/:id/members/:memberId` | Retirer un membre                                      |
+| `GET /api/tasks`                             | Lister les tâches accessibles                          |
+| `POST /api/tasks`                            | Créer une tâche                                        |
+| `PATCH /api/tasks/:id`                       | Modifier une tâche                                     |
+| `DELETE /api/tasks/:id`                      | Supprimer une tâche                                    |
+| `GET /api/activity`                          | Consulter l’historique d’activité                      |
 
 Les réponses sont au format JSON. Les requêtes d’authentification et les opérations avec cookie doivent transmettre les identifiants (`credentials: 'include'` côté navigateur).
 
