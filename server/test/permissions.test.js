@@ -199,6 +199,25 @@ describe('permissions API', () => {
     expect(deletion.status).toBe(204)
   })
 
+  test('ignores client-supplied ids so projects of other users cannot collide', async () => {
+    const created = await authenticated(users.outsider, 'post', '/api/projects').send({
+      id: projectIds.shared,
+      name: 'Collision attempt',
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.id).not.toBe(projectIds.shared)
+
+    const stillThere = await authenticated(users.owner, 'get', '/api/projects')
+    expect(stillThere.body.map(({ id }) => id)).toContain(projectIds.shared)
+
+    const crossDelete = await authenticated(
+      users.outsider,
+      'delete',
+      `/api/projects/${projectIds.shared}`
+    )
+    expect(crossDelete.status).toBe(403)
+  })
+
   test('permits task moves only when the member has edit access to both projects', async () => {
     const contributorCookie = await loginAs(users.contributor)
     const forbiddenMove = await request(app)
