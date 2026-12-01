@@ -156,6 +156,8 @@
   padding: 2px 6px;
 }
 .kanban-card-footer {
+  box-sizing: border-box;
+  min-height: 38px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -163,22 +165,34 @@
   border-top: 1px solid #f0eff4;
   padding-top: 10px;
 }
-.kanban-card-footer select {
-  max-width: 110px;
+.project-page .kanban-card-footer select {
+  box-sizing: border-box;
+  height: 28px;
+  min-height: 0;
+  max-width: 112px;
+  margin: 0;
   border: 0;
-  background: #f4f3f9;
+  background-color: #f4f3f9;
   color: #55536a;
   border-radius: 6px;
-  padding: 5px 6px;
-  font: inherit;
-  font-size: 10px;
+  padding: 0 24px 0 8px;
+  font: 500 10px 'DM Sans';
+  line-height: 28px;
   cursor: pointer;
+}
+.project-page .kanban-card-footer select:hover:not(:disabled) {
+  background-color: #ecebfb;
 }
 .kanban-card-actions {
   display: flex;
   gap: 4px;
 }
-.kanban-card-actions button {
+.project-page .kanban-card-actions button {
+  box-sizing: border-box;
+  height: 28px;
+  min-height: 0;
+  margin: 0;
+  line-height: 1;
   border: 0;
   background: none;
   padding: 4px 6px;
