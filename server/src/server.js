@@ -663,8 +663,8 @@ app.patch(
     )
 
     await recordActivity(
-      req.userId,
       project.user_id,
+      req.userId,
       req.params.id,
       value.name,
       'a modifié le projet'
@@ -705,8 +705,8 @@ app.delete(
     }
 
     await recordActivity(
-      req.userId,
       project.rows[0].user_id,
+      req.userId,
       req.params.id,
       project.rows[0].name,
       'a supprimé le projet'
@@ -828,6 +828,19 @@ app.delete(
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
 
+    const target = await pool.query(
+      'SELECT role FROM project_members WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3',
+      [project.rows[0].user_id, req.params.id, memberId.data]
+    )
+    if (
+      ['responsable', 'administrateur'].includes(target.rows[0]?.role) &&
+      !(await hasProjectPermission(req.userId, req.params.id, 'can_manage_roles'))
+    ) {
+      return res.status(403).json({
+        error: 'Seul le propriétaire ou un Administrateur peut retirer ce membre.',
+      })
+    }
+
     const { rowCount } = await pool.query(
       'DELETE FROM project_members WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3',
       [project.rows[0].user_id, req.params.id, memberId.data]
@@ -867,7 +880,7 @@ app.post(
     if (!owner.rowCount) return res.status(404).json({ error: 'Projet introuvable.' })
     const { rows } = await pool.query(
       `INSERT INTO tasks(user_id,id,project_id,title,person,due,status,color)
-    SELECT $1,$2,$3,$4,u.name,$5,$6,$7 FROM users u WHERE u.id=$8
+    SELECT $1,$2,$3,$4,COALESCE(NULLIF($9,''),u.name),$5,$6,$7 FROM users u WHERE u.id=$8
     RETURNING id,title,project_id AS "projectId",person,to_char(due,'YYYY-MM-DD') AS due,status,color`,
       [
         owner.rows[0].user_id,
@@ -878,6 +891,7 @@ app.post(
         task.status,
         task.color,
         req.userId,
+        task.person.trim(),
       ]
     )
     await recordActivity(
@@ -940,8 +954,14 @@ app.patch(
       return res
         .status(403)
         .json({ error: 'Vous n’avez pas l’autorisation de modifier les tâches de ce projet.' })
+    const destination = await pool.query(
+      'SELECT user_id FROM projects WHERE id=$1 AND (user_id=$2 OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.owner_user_id=projects.user_id AND pm.project_id=projects.id AND pm.member_user_id=$2))',
+      [value.projectId, req.userId]
+    )
+    if (!destination.rows[0]) return res.status(404).json({ error: 'Projet introuvable.' })
+    const newOwnerId = destination.rows[0].user_id
     const { rows } = await pool.query(
-      'UPDATE tasks SET project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
+      'UPDATE tasks SET user_id=$9,project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
       [
         current.rows[0].ownerId,
         req.params.id,
@@ -951,15 +971,10 @@ app.patch(
         value.due || null,
         value.status,
         value.color,
+        newOwnerId,
       ]
     )
-    await recordActivity(
-      current.rows[0].ownerId,
-      req.userId,
-      value.projectId,
-      value.title,
-      'a modifié la tâche'
-    )
+    await recordActivity(newOwnerId, req.userId, value.projectId, value.title, 'a modifié la tâche')
     res.json(rows[0])
   })
 )
