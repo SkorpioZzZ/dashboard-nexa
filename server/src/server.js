@@ -418,7 +418,6 @@ app.get(
       `SELECT tm.member_user_id AS id,
               u.name,
               u.email,
-              tm.role,
               tm.created_at AS "createdAt"
        FROM team_members tm
        JOIN users u ON u.id = tm.member_user_id
@@ -437,20 +436,16 @@ app.post(
     const input = z
       .object({
         email: z.string().trim().email().max(254),
-        role: z
-          .enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
-          .default('lecteur'),
       })
       .safeParse(req.body)
 
     if (!input.success) {
       return res.status(400).json({
-        error: 'Saisissez une adresse e-mail valide et un rôle de 80 caractères maximum.',
+        error: 'Saisissez une adresse e-mail valide.',
       })
     }
 
     const email = input.data.email.toLowerCase()
-    const role = input.data.role || 'lecteur'
 
     const { rows: users } = await pool.query(
       'SELECT id, name, email FROM users WHERE lower(email) = lower($1)',
@@ -472,11 +467,11 @@ app.post(
     }
 
     const { rows: inserted } = await pool.query(
-      `INSERT INTO team_members (owner_user_id, member_user_id, role)
-       VALUES ($1, $2, $3)
+      `INSERT INTO team_members (owner_user_id, member_user_id)
+       VALUES ($1, $2)
        ON CONFLICT (owner_user_id, member_user_id) DO NOTHING
-       RETURNING member_user_id AS id, role`,
-      [req.userId, user.id, role]
+       RETURNING member_user_id AS id`,
+      [req.userId, user.id]
     )
 
     if (!inserted[0]) {
@@ -489,51 +484,7 @@ app.post(
       id: user.id,
       name: user.name,
       email: user.email,
-      role: inserted[0].role,
     })
-  })
-)
-
-app.patch(
-  '/api/team/:memberId',
-  requireAuth,
-  asyncRoute(async (req, res) => {
-    const memberId = z.string().uuid().safeParse(req.params.memberId)
-
-    const input = z
-      .object({
-        role: z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur']),
-      })
-      .safeParse(req.body)
-
-    if (!memberId.success) {
-      return res.status(400).json({
-        error: 'Identifiant du membre invalide.',
-      })
-    }
-
-    if (!input.success) {
-      return res.status(400).json({
-        error: 'Le rôle sélectionné est invalide.',
-      })
-    }
-
-    const { rows } = await pool.query(
-      `UPDATE team_members
-       SET role = $3
-       WHERE owner_user_id = $1
-         AND member_user_id = $2
-       RETURNING member_user_id AS id, role`,
-      [req.userId, memberId.data, input.data.role]
-    )
-
-    if (!rows[0]) {
-      return res.status(404).json({
-        error: 'Membre introuvable dans votre équipe.',
-      })
-    }
-
-    res.json(rows[0])
   })
 )
 
