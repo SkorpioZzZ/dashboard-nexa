@@ -1,7 +1,7 @@
 const crypto = require('node:crypto')
 const express = require('express')
 const { z } = require('zod')
-const { pool } = require('../db')
+const { pool, withTransaction } = require('../db')
 const { asyncRoute } = require('../lib/http')
 const { recordActivity } = require('../lib/activity')
 const { hasProjectPermission } = require('../lib/permissions')
@@ -41,20 +41,23 @@ router.post(
     // L'identifiant est toujours généré par le serveur : un identifiant fourni par le client
     // pourrait entrer en collision avec le projet d'un autre utilisateur.
     const project = { id: crypto.randomUUID(), ...input.data }
-    const { rows } = await pool.query(
-      "INSERT INTO projects(user_id,id,name,client,description,due,color) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
-      [
-        req.userId,
-        project.id,
-        project.name,
-        project.client,
-        project.description,
-        project.due || null,
-        project.color,
-      ]
-    )
-    await recordActivity(req.userId, req.userId, project.id, project.name, 'a créé le projet')
-    res.status(201).json(rows[0])
+    const created = await withTransaction(async (db) => {
+      const { rows } = await db.query(
+        "INSERT INTO projects(user_id,id,name,client,description,due,color) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
+        [
+          req.userId,
+          project.id,
+          project.name,
+          project.client,
+          project.description,
+          project.due || null,
+          project.color,
+        ]
+      )
+      await recordActivity(req.userId, req.userId, project.id, project.name, 'a créé le projet', db)
+      return rows[0]
+    })
+    res.status(201).json(created)
   })
 )
 
@@ -89,28 +92,32 @@ router.patch(
     const project = current.rows[0]
     const value = { ...project, ...input.data }
 
-    const { rows } = await pool.query(
-      "UPDATE projects SET name=$3,client=$4,description=$5,due=$6,color=$7 WHERE user_id=$1 AND id=$2 RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
-      [
+    const updated = await withTransaction(async (db) => {
+      const { rows } = await db.query(
+        "UPDATE projects SET name=$3,client=$4,description=$5,due=$6,color=$7 WHERE user_id=$1 AND id=$2 RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
+        [
+          project.user_id,
+          req.params.id,
+          value.name,
+          value.client,
+          value.description,
+          value.due || null,
+          value.color,
+        ]
+      )
+
+      await recordActivity(
         project.user_id,
+        req.userId,
         req.params.id,
         value.name,
-        value.client,
-        value.description,
-        value.due || null,
-        value.color,
-      ]
-    )
+        'a modifié le projet',
+        db
+      )
+      return rows[0]
+    })
 
-    await recordActivity(
-      project.user_id,
-      req.userId,
-      req.params.id,
-      value.name,
-      'a modifié le projet'
-    )
-
-    res.json(rows[0])
+    res.json(updated)
   })
 )
 
@@ -135,22 +142,26 @@ router.delete(
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
 
-    const { rowCount } = await pool.query('DELETE FROM projects WHERE user_id=$1 AND id=$2', [
-      project.rows[0].user_id,
-      req.params.id,
-    ])
+    const deleted = await withTransaction(async (db) => {
+      const { rowCount } = await db.query('DELETE FROM projects WHERE user_id=$1 AND id=$2', [
+        project.rows[0].user_id,
+        req.params.id,
+      ])
+      if (!rowCount) return false
+      await recordActivity(
+        project.rows[0].user_id,
+        req.userId,
+        req.params.id,
+        project.rows[0].name,
+        'a supprimé le projet',
+        db
+      )
+      return true
+    })
 
-    if (!rowCount) {
+    if (!deleted) {
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
-
-    await recordActivity(
-      project.rows[0].user_id,
-      req.userId,
-      req.params.id,
-      project.rows[0].name,
-      'a supprimé le projet'
-    )
 
     res.status(204).end()
   })

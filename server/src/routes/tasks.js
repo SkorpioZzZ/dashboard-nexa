@@ -1,7 +1,7 @@
 const crypto = require('node:crypto')
 const express = require('express')
 const { z } = require('zod')
-const { pool } = require('../db')
+const { pool, withTransaction } = require('../db')
 const { asyncRoute } = require('../lib/http')
 const { recordActivity } = require('../lib/activity')
 const { hasProjectPermission } = require('../lib/permissions')
@@ -47,30 +47,34 @@ router.post(
       [task.projectId, req.userId]
     )
     if (!owner.rowCount) return res.status(404).json({ error: 'Projet introuvable.' })
-    const { rows } = await pool.query(
-      `INSERT INTO tasks(user_id,id,project_id,title,person,due,status,color)
+    const created = await withTransaction(async (db) => {
+      const { rows } = await db.query(
+        `INSERT INTO tasks(user_id,id,project_id,title,person,due,status,color)
     SELECT $1,$2,$3,$4,COALESCE(NULLIF($9,''),u.name),$5,$6,$7 FROM users u WHERE u.id=$8
     RETURNING id,title,project_id AS "projectId",person,to_char(due,'YYYY-MM-DD') AS due,status,color`,
-      [
+        [
+          owner.rows[0].user_id,
+          task.id,
+          task.projectId,
+          task.title,
+          task.due || null,
+          task.status,
+          task.color,
+          req.userId,
+          task.person.trim(),
+        ]
+      )
+      await recordActivity(
         owner.rows[0].user_id,
-        task.id,
+        req.userId,
         task.projectId,
         task.title,
-        task.due || null,
-        task.status,
-        task.color,
-        req.userId,
-        task.person.trim(),
-      ]
-    )
-    await recordActivity(
-      owner.rows[0].user_id,
-      req.userId,
-      task.projectId,
-      task.title,
-      'a créé la tâche'
-    )
-    res.status(201).json(rows[0])
+        'a créé la tâche',
+        db
+      )
+      return rows[0]
+    })
+    res.status(201).json(created)
   })
 )
 router.patch(
@@ -129,22 +133,32 @@ router.patch(
     )
     if (!destination.rows[0]) return res.status(404).json({ error: 'Projet introuvable.' })
     const newOwnerId = destination.rows[0].user_id
-    const { rows } = await pool.query(
-      'UPDATE tasks SET user_id=$9,project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
-      [
-        current.rows[0].ownerId,
-        req.params.id,
+    const updated = await withTransaction(async (db) => {
+      const { rows } = await db.query(
+        'UPDATE tasks SET user_id=$9,project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
+        [
+          current.rows[0].ownerId,
+          req.params.id,
+          value.projectId,
+          value.title,
+          value.person,
+          value.due || null,
+          value.status,
+          value.color,
+          newOwnerId,
+        ]
+      )
+      await recordActivity(
+        newOwnerId,
+        req.userId,
         value.projectId,
         value.title,
-        value.person,
-        value.due || null,
-        value.status,
-        value.color,
-        newOwnerId,
-      ]
-    )
-    await recordActivity(newOwnerId, req.userId, value.projectId, value.title, 'a modifié la tâche')
-    res.json(rows[0])
+        'a modifié la tâche',
+        db
+      )
+      return rows[0]
+    })
+    res.json(updated)
   })
 )
 router.delete(
@@ -162,18 +176,23 @@ router.delete(
       return res
         .status(403)
         .json({ error: 'Vous n’avez pas l’autorisation de supprimer les tâches de ce projet.' })
-    const { rowCount } = await pool.query('DELETE FROM tasks WHERE user_id=$1 AND id=$2', [
-      task.rows[0]?.ownerId || req.userId,
-      req.params.id,
-    ])
-    if (!rowCount) return res.status(404).json({ error: 'Tâche introuvable.' })
-    await recordActivity(
-      task.rows[0].ownerId,
-      req.userId,
-      task.rows[0].projectId,
-      task.rows[0].title,
-      'a supprimé la tâche'
-    )
+    const deleted = await withTransaction(async (db) => {
+      const { rowCount } = await db.query('DELETE FROM tasks WHERE user_id=$1 AND id=$2', [
+        task.rows[0]?.ownerId || req.userId,
+        req.params.id,
+      ])
+      if (!rowCount) return false
+      await recordActivity(
+        task.rows[0].ownerId,
+        req.userId,
+        task.rows[0].projectId,
+        task.rows[0].title,
+        'a supprimé la tâche',
+        db
+      )
+      return true
+    })
+    if (!deleted) return res.status(404).json({ error: 'Tâche introuvable.' })
     res.status(204).end()
   })
 )

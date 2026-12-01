@@ -48,4 +48,20 @@ async function initializeDatabase() {
   }
 }
 
-module.exports = { pool, initializeDatabase }
+// Exécute `work(client)` dans une transaction : COMMIT si elle réussit, ROLLBACK sinon.
+async function withTransaction(work) {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+module.exports = { pool, initializeDatabase, withTransaction }

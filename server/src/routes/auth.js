@@ -1,6 +1,6 @@
 const express = require('express')
 const { z } = require('zod')
-const { pool } = require('../db')
+const { pool, withTransaction } = require('../db')
 const { createRateLimiter } = require('../rateLimit')
 const { asyncRoute } = require('../lib/http')
 const { hashPassword, verifyPassword } = require('../lib/password')
@@ -211,20 +211,12 @@ router.delete(
     if (!rows[0]) return res.status(401).json({ error: 'Session invalide.' })
     if (!(await verifyPassword(input.data.password, rows[0].password_hash)))
       return res.status(400).json({ error: 'Le mot de passe est incorrect.' })
-    const client = await pool.connect()
-    try {
-      await client.query('BEGIN')
-      await client.query('DELETE FROM activity_events WHERE actor_user_id=$1 OR user_id=$1', [
+    await withTransaction(async (db) => {
+      await db.query('DELETE FROM activity_events WHERE actor_user_id=$1 OR user_id=$1', [
         req.userId,
       ])
-      await client.query('DELETE FROM users WHERE id=$1', [req.userId])
-      await client.query('COMMIT')
-    } catch (error) {
-      await client.query('ROLLBACK')
-      throw error
-    } finally {
-      client.release()
-    }
+      await db.query('DELETE FROM users WHERE id=$1', [req.userId])
+    })
     res.setHeader('Set-Cookie', `${COOKIE}=; ${clearCookieOptions()}`)
     res.status(204).end()
   })
