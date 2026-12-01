@@ -21,3 +21,14 @@ Par défaut, Express ignore `X-Forwarded-For` et utilise l’adresse observée d
 ## Migrations
 
 Le schéma est géré par des fichiers SQL numérotés dans `server/migrations/` (`001_baseline.sql`, `002_…`). Au démarrage, l’API applique dans l’ordre ceux qui ne sont pas encore enregistrés dans la table `schema_migrations`, chacun dans sa propre transaction et sous verrou consultatif PostgreSQL. Pour modifier le schéma, ajoute un nouveau fichier `NNN_description.sql` ; ne modifie jamais une migration déjà appliquée.
+
+## Connexion Gmail (optionnelle)
+
+La page Email peut afficher la boîte de réception Gmail d’un utilisateur, en lecture seule (`gmail.readonly`). Sans configuration, Nexa affiche des e-mails de démonstration.
+
+1. Dans la [console Google Cloud](https://console.cloud.google.com), crée un projet et active **Gmail API**.
+2. Configure l’écran de consentement OAuth (type « Externe »). Tant que l’application est en mode « Test », ajoute les adresses autorisées dans **Utilisateurs test** (100 au maximum, autorisation à renouveler tous les 7 jours).
+3. Crée un **ID client OAuth** de type « Application Web » avec l’URI de redirection `http://localhost:3000/api/mail/callback` (et celle de ton site déployé, par exemple `https://dashboard-nexa.onrender.com/api/mail/callback`).
+4. Renseigne `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET` dans `server/.env` (voir `.env.example`). `GOOGLE_REDIRECT_URI` n’est nécessaire que si l’URI de redirection diffère de celle ci-dessus.
+
+Routes : `GET /api/mail/status`, `GET /api/mail/connect` (redirige vers Google), `GET /api/mail/callback`, `GET /api/mail/messages` (30 requêtes par minute et par utilisateur) et `DELETE /api/mail` (déconnecte et révoque l’accès). Le jeton de rafraîchissement est chiffré (AES-256-GCM) avec une clé dérivée de `SESSION_SECRET` : si ce secret change, les utilisateurs doivent reconnecter leur compte. Ne commite jamais `server/.env`.

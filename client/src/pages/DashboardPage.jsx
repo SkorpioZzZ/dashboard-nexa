@@ -11,6 +11,7 @@ import {
 } from '../components/shared.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { developmentApps, recentEmails } from '../data/initialData.js'
+import { useMail } from '../hooks/useMail.js'
 import { getProjectsWithProgress } from '../lib/projects.js'
 
 export function DashboardPage({
@@ -24,6 +25,7 @@ export function DashboardPage({
   onDeleteProject,
   onCreateProject,
 }) {
+  const mail = useMail()
   const [isProjectModalOpen, setProjectModalOpen] = useState(false)
   const calculatedProjects = getProjectsWithProgress(projects, tasks)
   const completedProjects = calculatedProjects.filter((project) => project.status === 'Terminé')
@@ -178,16 +180,30 @@ export function DashboardPage({
                 <div className="panel-header">
                   <div>
                     <h2>Derniers e-mails</h2>
-                    <p>Exemples de messages de démonstration.</p>
+                    <p>
+                      {mail.connected
+                        ? `Gmail : ${mail.email}`
+                        : 'Exemples de messages de démonstration.'}
+                    </p>
                   </div>
                   <NavLink className="text-link" to="/email">
                     Voir Mail →
                   </NavLink>
                 </div>
-                <EmailRows emails={recentEmails.slice(0, 3)} />
-                <small className="demo-note">
-                  Ces messages ne sont pas synchronisés avec une boîte e-mail.
-                </small>
+                {mail.connected ? (
+                  mail.messages.length ? (
+                    <EmailRows emails={mail.messages.slice(0, 3)} />
+                  ) : (
+                    <p>Aucun message dans la boîte de réception.</p>
+                  )
+                ) : (
+                  <>
+                    <EmailRows emails={recentEmails.slice(0, 3)} />
+                    <small className="demo-note">
+                      Ces messages ne sont pas synchronisés avec une boîte e-mail.
+                    </small>
+                  </>
+                )}
               </section>
               <section className="panel dashboard-overview-panel">
                 <div className="panel-header">

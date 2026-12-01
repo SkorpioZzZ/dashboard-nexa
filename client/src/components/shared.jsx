@@ -213,7 +213,10 @@ export function EmailRows({ emails }) {
   return (
     <div className="email-list">
       {emails.map((email) => (
-        <article className={`email-item ${email.unread ? 'unread' : ''}`} key={email.subject}>
+        <article
+          className={`email-item ${email.unread ? 'unread' : ''}`}
+          key={email.id ?? email.subject}
+        >
           <Avatar initials={email.initials} color={email.color} />
           <span className="email-copy">
             <strong>{email.sender}</strong>
