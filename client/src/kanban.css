@@ -422,11 +422,16 @@
   border-radius: 8px;
   padding: 8px 10px;
 }
-.project-member > span {
+.project-member > span:not(.avatar) {
   display: grid;
   gap: 3px;
   flex: 1;
   min-width: 0;
+}
+.project-member > .avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
 }
 .project-member strong {
   font-size: 11px;
