@@ -77,5 +77,6 @@ module.exports = {
   parseCookies,
   requireAuth,
   sessionCookie,
+  sign,
   verify,
 }

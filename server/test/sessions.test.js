@@ -1,4 +1,6 @@
 const crypto = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
 const request = require('supertest')
 const app = require('../src/server')
 const { pool, initializeDatabase } = require('../src/db')
@@ -169,10 +171,11 @@ describe('session revocation', () => {
       [users.owner.id]
     )
     const migrations = await pool.query('SELECT name FROM schema_migrations ORDER BY name')
-    expect(migrations.rows.map(({ name }) => name)).toEqual([
-      '001_baseline.sql',
-      '002_drop_team_member_roles.sql',
-    ])
+    const expected = fs
+      .readdirSync(path.join(__dirname, '../migrations'))
+      .filter((file) => file.endsWith('.sql'))
+      .sort()
+    expect(migrations.rows.map(({ name }) => name)).toEqual(expected)
     expect(after.rows[0]).toMatchObject({
       name: before.rows[0].name,
       email: before.rows[0].email,

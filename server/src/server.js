@@ -29,6 +29,7 @@ app.use('/api/auth', require('./routes/auth'))
 app.use('/api/team', require('./routes/team'))
 app.use('/api/projects', require('./routes/projects'))
 app.use('/api/activity', require('./routes/activity'))
+app.use('/api/mail', require('./routes/mail'))
 app.use('/api/tasks', require('./routes/tasks'))
 
 const clientDist = path.join(__dirname, '../../client/dist')
