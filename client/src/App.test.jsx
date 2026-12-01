@@ -71,7 +71,12 @@ describe('session integration in App', () => {
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toHaveTextContent(
       'tasks=Vérifier le tableau|activity=Projet Nexa|all=true'
     )
-    expect(api.mock.calls).toEqual([['/auth/me'], ['/projects'], ['/tasks'], ['/activity']])
+    expect(api.mock.calls).toEqual([
+      ['/auth/me'],
+      ['/projects'],
+      ['/tasks'],
+      ['/activity?limit=30'],
+    ])
   })
 
   it('shows the authentication screen when the session is absent or refused', async () => {
@@ -96,7 +101,7 @@ describe('session integration in App', () => {
       '/auth/me',
       '/projects',
       '/tasks',
-      '/activity',
+      '/activity?limit=30',
     ])
     expect(window.alert).not.toHaveBeenCalled()
   })
@@ -121,7 +126,7 @@ describe('session integration in App', () => {
       ],
       ['/projects'],
       ['/tasks'],
-      ['/activity'],
+      ['/activity?limit=30'],
     ])
   })
 
@@ -176,7 +181,7 @@ describe('session integration in App', () => {
     })
   })
 
-  it('alerts and keeps the session when logout fails', async () => {
+  it('shows a toast and keeps the session when logout fails', async () => {
     queueWorkspace()
     render(<App />)
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
@@ -184,9 +189,8 @@ describe('session integration in App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
 
-    await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith('Déconnexion impossible')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Déconnexion impossible')
+    expect(window.alert).not.toHaveBeenCalled()
     expect(screen.getByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
     expect(api.mock.calls.at(-1)).toEqual(['/auth/logout', { method: 'POST' }])
   })

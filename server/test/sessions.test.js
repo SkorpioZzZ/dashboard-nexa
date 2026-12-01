@@ -1,4 +1,6 @@
 const crypto = require('node:crypto')
+const fs = require('node:fs')
+const path = require('node:path')
 const request = require('supertest')
 const app = require('../src/server')
 const { pool, initializeDatabase } = require('../src/db')
@@ -159,6 +161,8 @@ describe('session revocation', () => {
     ])
 
     await pool.query('ALTER TABLE users DROP COLUMN session_version')
+    // Simule une base antérieure aux migrations versionnées : tout est rejoué.
+    await pool.query('DELETE FROM schema_migrations')
     await initializeDatabase()
     await initializeDatabase()
 
@@ -166,6 +170,12 @@ describe('session revocation', () => {
       'SELECT name,email,password_hash,session_version FROM users WHERE id=$1',
       [users.owner.id]
     )
+    const migrations = await pool.query('SELECT name FROM schema_migrations ORDER BY name')
+    const expected = fs
+      .readdirSync(path.join(__dirname, '../migrations'))
+      .filter((file) => file.endsWith('.sql'))
+      .sort()
+    expect(migrations.rows.map(({ name }) => name)).toEqual(expected)
     expect(after.rows[0]).toMatchObject({
       name: before.rows[0].name,
       email: before.rows[0].email,

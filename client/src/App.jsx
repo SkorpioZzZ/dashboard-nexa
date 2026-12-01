@@ -4,6 +4,8 @@ import { api } from './lib/api.js'
 import { readSaved } from './lib/storage.js'
 import { useWorkspaceData } from './hooks/useWorkspaceData.js'
 import { Sidebar } from './components/shared.jsx'
+import { ToastProvider } from './components/Toasts.jsx'
+import { useToast } from './components/toastContext.js'
 import { AuthPage } from './pages/AuthPage.jsx'
 import { CalendarPage } from './pages/CalendarPage.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
@@ -26,13 +28,16 @@ function LoadingScreen() {
   )
 }
 
-export default function App() {
+function AppContent() {
+  const { notify } = useToast()
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const {
     projects,
     tasks,
     activity,
+    hasMoreActivity,
+    loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
     createProject,
@@ -41,7 +46,7 @@ export default function App() {
     createTask,
     updateTask,
     deleteTask,
-  } = useWorkspaceData()
+  } = useWorkspaceData({ notify })
 
   useEffect(() => {
     let active = true
@@ -89,10 +94,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="app-shell">
-        <Sidebar
-          user={user}
-          onLogout={() => signOut().catch((error) => window.alert(error.message))}
-        />
+        <Sidebar user={user} onLogout={() => signOut().catch((error) => notify(error.message))} />
         <div className="main-area">
           <Routes>
             <Route
@@ -139,6 +141,8 @@ export default function App() {
                   projects={projects}
                   tasks={tasks}
                   activity={activity}
+                  hasMoreActivity={hasMoreActivity}
+                  onLoadMoreActivity={loadMoreActivity}
                   showAllActivity
                 />
               }
@@ -165,5 +169,13 @@ export default function App() {
         </div>
       </div>
     </BrowserRouter>
+  )
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
   )
 }

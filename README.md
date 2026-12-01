@@ -207,7 +207,8 @@ Toutes les routes de données et de compte nécessitent une session valide, sauf
 | `POST /api/tasks`                            | Créer une tâche                                        |
 | `PATCH /api/tasks/:id`                       | Modifier une tâche                                     |
 | `DELETE /api/tasks/:id`                      | Supprimer une tâche                                    |
-| `GET /api/activity`                          | Consulter l’historique d’activité                      |
+| `GET /api/activity?limit=&before=`           | Historique d’activité paginé (30 par défaut, 100 max)  |
+| `GET/POST /api/team`, `DELETE /api/team/:id` | Carnet d’adresses de l’équipe (sans rôles)             |
 
 Les réponses sont au format JSON. Les requêtes d’authentification et les opérations avec cookie doivent transmettre les identifiants (`credentials: 'include'` côté navigateur).
 
@@ -244,8 +245,12 @@ Les données PostgreSQL restent dans le volume Docker `nexa-postgres` après un 
 ├── client/                 # Interface React et configuration Vite
 │   └── src/                # Pages, composants et styles
 ├── server/                 # API Express et accès PostgreSQL
-│   ├── src/server.js       # Routes API et authentification
-│   ├── src/db.js           # Connexion et initialisation de la base
+│   ├── src/server.js       # Configuration Express et démarrage
+│   ├── src/routes/         # Routes API (auth, équipe, projets, tâches, activité)
+│   ├── src/middleware/     # Authentification par session
+│   ├── src/lib/            # Mots de passe, permissions, activité
+│   ├── src/db.js           # Connexion PostgreSQL et exécution des migrations
+│   ├── migrations/         # Migrations SQL versionnées (schema_migrations)
 │   └── .env.example        # Exemple de configuration locale
 ├── scripts/dev.js          # Démarrage coordonné de Docker, API et interface
 ├── docker-compose.yml      # Service PostgreSQL de développement
