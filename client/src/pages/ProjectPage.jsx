@@ -6,6 +6,7 @@ import { statuses } from '../data/initialData.js'
 import { api } from '../lib/api.js'
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCorners,
@@ -13,6 +14,25 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
+
+function TaskCardBody({ task }) {
+  const initials = (task.person || '?')
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+  return (
+    <>
+      <strong className="kanban-card-title">{task.title}</strong>
+      <div className="kanban-card-meta">
+        <Avatar initials={initials} color={task.color} />
+        <span className={task.person ? '' : 'unassigned'}>{task.person || 'Non assignée'}</span>
+        {task.due && <small className="kanban-due">{displayDate(task.due)}</small>}
+      </div>
+    </>
+  )
+}
 
 function KanbanTaskCard({
   task,
@@ -22,94 +42,74 @@ function KanbanTaskCard({
   onDeleteTask,
   pending,
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: task.id,
     disabled: !canEditTasks || pending,
   })
-  const style = {
-    transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
-    opacity: isDragging ? 0.55 : 1,
-  }
+  const stop = (event) => event.stopPropagation()
 
   return (
     <article
       ref={setNodeRef}
-      className={`kanban-card${pending ? ' saving' : ''}`}
-      style={style}
+      className={`kanban-card${pending ? ' saving' : ''}${isDragging ? ' dragging' : ''}${
+        canEditTasks ? ' draggable' : ''
+      }`}
       {...attributes}
       {...listeners}
     >
-      <div className="kanban-card-title-row">
-        <strong>{task.title}</strong>
-        {canEditTasks && (
-          <button
-            className="kanban-drag-handle"
-            type="button"
-            aria-label={`Déplacer la tâche ${task.title}`}
-            title="Faire glisser pour changer de colonne"
-            {...attributes}
-            {...listeners}
-          >
-            ⠿
-          </button>
-        )}
-      </div>
-      <div className="kanban-card-meta">
-        <Avatar
-          initials={(task.person || '?')
-            .split(/\s+/)
-            .map((part) => part[0])
-            .join('')}
-          color={task.color}
-        />
-        <span>
-          <small>Responsable</small>
-          {task.person || 'Non renseigné'}
-        </span>
-      </div>
-      <div className="kanban-card-footer">
-        <small>{displayDate(task.due)}</small>
-        {canEditTasks ? (
-          <select
-            aria-label={`Statut de ${task.title}`}
-            value={task.status}
-            disabled={pending}
-            onPointerDown={(event) => event.stopPropagation()}
-            onChange={(event) => onUpdateTask(task.id, { status: event.target.value })}
-          >
-            {statuses.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        ) : null}
-      </div>
+      <TaskCardBody task={task} />
+      {(canEditTasks || canDeleteTasks) && (
+        <div className="kanban-card-footer">
+          {canEditTasks ? (
+            <select
+              aria-label={`Statut de ${task.title}`}
+              value={task.status}
+              disabled={pending}
+              onPointerDown={stop}
+              onKeyDown={stop}
+              onChange={(event) => onUpdateTask(task.id, { status: event.target.value })}
+            >
+              {statuses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          ) : (
+            <span />
+          )}
+          <span className="kanban-card-actions">
+            {canEditTasks && (
+              <button
+                type="button"
+                onPointerDown={stop}
+                onKeyDown={stop}
+                onClick={() => {
+                  const nextTitle = window.prompt('Modifier le titre de la tâche', task.title)
+                  if (nextTitle?.trim()) onUpdateTask(task.id, { title: nextTitle.trim() })
+                }}
+              >
+                Modifier
+              </button>
+            )}
+            {canDeleteTasks && (
+              <button
+                type="button"
+                className="danger"
+                onPointerDown={stop}
+                onKeyDown={stop}
+                onClick={() =>
+                  window.confirm(`Supprimer « ${task.title} » ?`) && onDeleteTask(task.id)
+                }
+              >
+                Supprimer
+              </button>
+            )}
+          </span>
+        </div>
+      )}
       {pending && (
         <span className="kanban-saving" role="status">
           Enregistrement…
         </span>
-      )}
-      {canEditTasks && (
-        <button
-          className="text-link"
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => {
-            const nextTitle = window.prompt('Modifier le titre de la tâche', task.title)
-            if (nextTitle?.trim()) onUpdateTask(task.id, { title: nextTitle.trim() })
-          }}
-        >
-          Modifier
-        </button>
-      )}
-      {canDeleteTasks && (
-        <button
-          className="danger-text"
-          type="button"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => window.confirm(`Supprimer « ${task.title} » ?`) && onDeleteTask(task.id)}
-        >
-          Supprimer
-        </button>
       )}
     </article>
   )
@@ -148,6 +148,7 @@ export function ProjectPage({
   const [memberRole, setMemberRole] = useState('lecteur')
   const [memberMessage, setMemberMessage] = useState('')
   const [pendingTaskId, setPendingTaskId] = useState(null)
+  const [activeTaskId, setActiveTaskId] = useState(null)
   const [isManageModalOpen, setManageModalOpen] = useState(false)
   const [projectForm, setProjectForm] = useState({ name: '', client: '', description: '' })
   const [projectFormError, setProjectFormError] = useState('')
@@ -237,6 +238,7 @@ export function ProjectPage({
   const canDeleteProject = isOwner || project?.role === 'administrateur'
 
   async function moveTask(event) {
+    setActiveTaskId(null)
     const task = projectTasks.find((item) => String(item.id) === String(event.active.id))
     const nextStatus = String(event.over?.id || '')
     if (!canEditTasks || !task || !statuses.includes(nextStatus) || task.status === nextStatus)
@@ -372,8 +374,21 @@ export function ProjectPage({
           </form>
         )}
         {canEditTasks && projectTasks.length ? (
-          <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={moveTask}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={(event) => setActiveTaskId(event.active.id)}
+            onDragCancel={() => setActiveTaskId(null)}
+            onDragEnd={moveTask}
+          >
             {kanbanBoard}
+            <DragOverlay>
+              {activeTaskId && projectTasks.find((item) => item.id === activeTaskId) ? (
+                <div className="kanban-card overlay">
+                  <TaskCardBody task={projectTasks.find((item) => item.id === activeTaskId)} />
+                </div>
+              ) : null}
+            </DragOverlay>
           </DndContext>
         ) : (
           kanbanBoard

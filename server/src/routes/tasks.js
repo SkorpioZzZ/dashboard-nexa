@@ -18,6 +18,17 @@ const taskInput = z.object({
   color: z.string().max(32).default('purple'),
 })
 
+// Zod 4 applique les `.default()` même via `.partial()` : un PATCH {status} remettait
+// person à '' et color à 'purple'. Le schéma de modification n'a donc aucun défaut.
+const taskPatchInput = z.object({
+  title: taskInput.shape.title.optional(),
+  projectId: taskInput.shape.projectId.optional(),
+  person: z.string().max(160).optional(),
+  due: z.string().date().nullable().optional(),
+  status: z.enum(['À faire', 'En cours', 'En revue', 'Terminé']).optional(),
+  color: z.string().max(32).optional(),
+})
+
 router.get(
   '/',
   requireAuth,
@@ -81,7 +92,7 @@ router.patch(
   '/:id',
   requireAuth,
   asyncRoute(async (req, res) => {
-    const input = taskInput.partial().safeParse(req.body)
+    const input = taskPatchInput.safeParse(req.body)
     if (!input.success || Object.keys(input.data || {}).length === 0)
       return res.status(400).json({ error: 'Informations de la tâche invalides.' })
     const current = await pool.query(

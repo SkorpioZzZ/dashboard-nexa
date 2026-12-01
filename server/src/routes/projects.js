@@ -17,7 +17,16 @@ const projectInput = z.object({
   color: z.string().max(32).default('purple'),
 })
 
-const projectRole = z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
+// Zod 4 applique les `.default()` même via `.partial()` : le schéma de PATCH n'en a aucun.
+const projectPatchInput = z.object({
+  name: projectInput.shape.name.optional(),
+  client: z.string().max(160).optional(),
+  description: z.string().max(2000).optional(),
+  due: z.string().date().nullable().optional(),
+  color: z.string().max(32).optional(),
+})
+
+const projectRole =z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
 
 router.get(
   '/',
@@ -65,7 +74,7 @@ router.patch(
   '/:id',
   requireAuth,
   asyncRoute(async (req, res) => {
-    const input = projectInput.partial().safeParse(req.body)
+    const input = projectPatchInput.safeParse(req.body)
 
     if (!input.success || Object.keys(input.data || {}).length === 0) {
       return res.status(400).json({ error: 'Informations du projet invalides.' })
