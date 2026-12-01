@@ -4,7 +4,7 @@ const cors = require('cors')
 const helmet = require('helmet')
 const morgan = require('morgan')
 const path = require('node:path')
-const { initializeDatabase } = require('./db')
+const { initializeDatabase, pool } = require('./db')
 const { secret } = require('./middleware/auth')
 
 const app = express()
@@ -16,14 +16,13 @@ const trustedProxies = (process.env.TRUSTED_PROXIES || '')
 if (trustedProxies.length) app.set('trust proxy', trustedProxies)
 
 app.use(helmet())
-app.use(
-  cors({
-    origin: [process.env.CLIENT_URL || 'http://localhost:5173', 'http://127.0.0.1:5173'],
-    credentials: true,
-  })
-)
+const isProduction = process.env.NODE_ENV === 'production'
+const allowedOrigins = [process.env.CLIENT_URL || 'http://localhost:5173']
+if (!isProduction) allowedOrigins.push('http://127.0.0.1:5173')
+
+app.use(cors({ origin: allowedOrigins, credentials: true }))
 app.use(express.json({ limit: '100kb' }))
-app.use(morgan('dev'))
+if (process.env.NODE_ENV !== 'test') app.use(morgan(isProduction ? 'combined' : 'dev'))
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 app.use('/api/auth', require('./routes/auth'))
@@ -57,7 +56,13 @@ if (require.main === module) {
   initializeDatabase()
     .then(() => {
       const port = process.env.PORT || 3000
-      app.listen(port, () => console.log(`API Nexa disponible sur http://localhost:${port}`))
+      const server = app.listen(port, () =>
+        console.log(`API Nexa disponible sur http://localhost:${port}`)
+      )
+      // Arrêt propre : on finit les requêtes en cours puis on ferme le pool PostgreSQL.
+      const shutdown = () => server.close(() => pool.end().finally(() => process.exit(0)))
+      process.on('SIGTERM', shutdown)
+      process.on('SIGINT', shutdown)
     })
     .catch((error) => {
       console.error(

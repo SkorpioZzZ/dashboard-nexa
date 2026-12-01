@@ -17,3 +17,7 @@ Les mots de passe sont hachés avec scrypt. La session utilise un cookie signé,
 Les compteurs sont partagés entre les processus API dans PostgreSQL. La connexion est limitée à 20 tentatives par adresse IP sur une fenêtre fixe de 15 minutes, l’inscription à 5 par IP sur une heure, et le changement de mot de passe ainsi que la suppression de compte à 5 tentatives par utilisateur et IP sur 15 minutes. Une limite atteinte renvoie `429` avec `Retry-After`. Les compteurs sont pseudonymisés avec le secret de session et les entrées expirées sont nettoyées périodiquement. Une panne de PostgreSQL bloque temporairement ces opérations avec `503`, sans révéler le détail de l’erreur.
 
 Par défaut, Express ignore `X-Forwarded-For` et utilise l’adresse observée directement par le serveur. Si l’API est derrière un proxy, configure `TRUSTED_PROXIES` avec les adresses IP ou plages CIDR exactes des proxys de confiance, séparées par des virgules. Ne configure pas cette variable pour faire confiance à des proxys que tu ne contrôles pas.
+
+## Migrations
+
+Le schéma est géré par des fichiers SQL numérotés dans `server/migrations/` (`001_baseline.sql`, `002_…`). Au démarrage, l’API applique dans l’ordre ceux qui ne sont pas encore enregistrés dans la table `schema_migrations`, chacun dans sa propre transaction et sous verrou consultatif PostgreSQL. Pour modifier le schéma, ajoute un nouveau fichier `NNN_description.sql` ; ne modifie jamais une migration déjà appliquée.
