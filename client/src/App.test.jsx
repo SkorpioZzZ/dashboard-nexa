@@ -181,7 +181,7 @@ describe('session integration in App', () => {
     })
   })
 
-  it('alerts and keeps the session when logout fails', async () => {
+  it('shows a toast and keeps the session when logout fails', async () => {
     queueWorkspace()
     render(<App />)
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
@@ -189,9 +189,8 @@ describe('session integration in App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
 
-    await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith('Déconnexion impossible')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Déconnexion impossible')
+    expect(window.alert).not.toHaveBeenCalled()
     expect(screen.getByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
     expect(api.mock.calls.at(-1)).toEqual(['/auth/logout', { method: 'POST' }])
   })

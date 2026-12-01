@@ -3,7 +3,8 @@ import { api } from '../lib/api.js'
 
 const ACTIVITY_PAGE_SIZE = 30
 
-export function useWorkspaceData() {
+// `notify` affiche les erreurs d'une action (toast dans l'application, alert par défaut).
+export function useWorkspaceData({ notify = (message) => window.alert(message) } = {}) {
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [activity, setActivity] = useState([])
@@ -34,7 +35,7 @@ export function useWorkspaceData() {
       await refreshWorkspace()
       return result ?? true
     } catch (error) {
-      window.alert(error.message)
+      notify(error.message)
       return null
     }
   }
@@ -47,7 +48,7 @@ export function useWorkspaceData() {
       setActivity((current) => [...current, ...more])
       setHasMoreActivity(more.length === ACTIVITY_PAGE_SIZE)
     } catch (error) {
-      window.alert(error.message)
+      notify(error.message)
     }
   }
 
