@@ -199,6 +199,83 @@ describe('permissions API', () => {
     expect(deletion.status).toBe(204)
   })
 
+  test('ignores client-supplied ids so projects of other users cannot collide', async () => {
+    const created = await authenticated(users.outsider, 'post', '/api/projects').send({
+      id: projectIds.shared,
+      name: 'Collision attempt',
+    })
+    expect(created.status).toBe(201)
+    expect(created.body.id).not.toBe(projectIds.shared)
+
+    const stillThere = await authenticated(users.owner, 'get', '/api/projects')
+    expect(stillThere.body.map(({ id }) => id)).toContain(projectIds.shared)
+
+    const crossDelete = await authenticated(
+      users.outsider,
+      'delete',
+      `/api/projects/${projectIds.shared}`
+    )
+    expect(crossDelete.status).toBe(403)
+  })
+
+  test('attributes project edits to the actor and shows them to the owner', async () => {
+    const edit = await authenticated(
+      users.editor,
+      'patch',
+      `/api/projects/${projectIds.shared}`
+    ).send(projectBody)
+    expect(edit.status).toBe(200)
+
+    const activity = await authenticated(users.owner, 'get', '/api/activity')
+    expect(activity.body[0]).toMatchObject({
+      action: 'a modifié le projet',
+      actorName: users.editor.name,
+    })
+  })
+
+  test('keeps the requested assignee when creating a task', async () => {
+    const assigned = await authenticated(users.owner, 'post', '/api/tasks').send({
+      ...newTask,
+      person: 'Camille Bernard',
+    })
+    expect(assigned.status).toBe(201)
+    expect(assigned.body.person).toBe('Camille Bernard')
+
+    const unassigned = await authenticated(users.owner, 'post', '/api/tasks').send(newTask)
+    expect(unassigned.body.person).toBe(users.owner.name)
+  })
+
+  test('prevents a manager from removing an administrator', async () => {
+    const forbidden = await authenticated(
+      users.editor,
+      'delete',
+      `/api/projects/${projectIds.shared}/members/${users.admin.id}`
+    )
+    expect(forbidden.status).toBe(403)
+
+    const allowed = await authenticated(
+      users.admin,
+      'delete',
+      `/api/projects/${projectIds.shared}/members/${users.editor.id}`
+    )
+    expect(allowed.status).toBe(204)
+  })
+
+  test('moves a task into a project owned by another user', async () => {
+    await pool.query(
+      "INSERT INTO project_members(owner_user_id,project_id,member_user_id,role) VALUES($1,'private-project',$2,'developpeur')",
+      [users.outsider.id, users.owner.id]
+    )
+    const moved = await authenticated(users.owner, 'patch', `/api/tasks/${taskIds.shared}`).send({
+      projectId: 'private-project',
+    })
+    expect(moved.status).toBe(200)
+    expect(moved.body.projectId).toBe('private-project')
+
+    const outsiderTasks = await authenticated(users.outsider, 'get', '/api/tasks')
+    expect(outsiderTasks.body.map(({ id }) => id)).toContain(taskIds.shared)
+  })
+
   test('permits task moves only when the member has edit access to both projects', async () => {
     const contributorCookie = await loginAs(users.contributor)
     const forbiddenMove = await request(app)

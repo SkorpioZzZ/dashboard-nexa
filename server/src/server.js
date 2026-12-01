@@ -158,7 +158,6 @@ const taskInput = z.object({
 })
 
 const projectRole = z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
-const entityId = z.string().trim().min(1).max(100)
 
 async function hasProjectPermission(userId, projectId, permission) {
   const roles = {
@@ -599,10 +598,9 @@ app.post(
   asyncRoute(async (req, res) => {
     const input = projectInput.safeParse(req.body)
     if (!input.success) return res.status(400).json({ error: 'Informations du projet invalides.' })
-    const suppliedId = req.body.id === undefined ? null : entityId.safeParse(req.body.id)
-    if (suppliedId && !suppliedId.success)
-      return res.status(400).json({ error: 'Identifiant du projet invalide.' })
-    const project = { id: suppliedId?.data || crypto.randomUUID(), ...input.data }
+    // L'identifiant est toujours généré par le serveur : un identifiant fourni par le client
+    // pourrait entrer en collision avec le projet d'un autre utilisateur.
+    const project = { id: crypto.randomUUID(), ...input.data }
     const { rows } = await pool.query(
       "INSERT INTO projects(user_id,id,name,client,description,due,color) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
       [
@@ -637,8 +635,11 @@ app.patch(
     }
 
     const current = await pool.query(
-      "SELECT id,user_id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color FROM projects WHERE id=$1",
-      [req.params.id]
+      `SELECT p.id,p.user_id,p.name,p.client,p.description,to_char(p.due,'YYYY-MM-DD') AS due,p.color
+       FROM projects p
+       WHERE p.id=$1
+         AND (p.user_id=$2 OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.owner_user_id=p.user_id AND pm.project_id=p.id AND pm.member_user_id=$2))`,
+      [req.params.id, req.userId]
     )
 
     if (!current.rows[0]) {
@@ -649,13 +650,21 @@ app.patch(
     const value = { ...project, ...input.data }
 
     const { rows } = await pool.query(
-      "UPDATE projects SET name=$2,client=$3,description=$4,due=$5,color=$6 WHERE id=$1 RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
-      [req.params.id, value.name, value.client, value.description, value.due || null, value.color]
+      "UPDATE projects SET name=$3,client=$4,description=$5,due=$6,color=$7 WHERE user_id=$1 AND id=$2 RETURNING id,name,client,description,to_char(due,'YYYY-MM-DD') AS due,color",
+      [
+        project.user_id,
+        req.params.id,
+        value.name,
+        value.client,
+        value.description,
+        value.due || null,
+        value.color,
+      ]
     )
 
     await recordActivity(
-      req.userId,
       project.user_id,
+      req.userId,
       req.params.id,
       value.name,
       'a modifié le projet'
@@ -675,23 +684,29 @@ app.delete(
       return res.status(403).json({ error: 'Vous n’avez pas le droit de supprimer ce projet.' })
     }
 
-    const project = await pool.query('SELECT user_id,name FROM projects WHERE id=$1', [
-      req.params.id,
-    ])
+    const project = await pool.query(
+      `SELECT p.user_id,p.name FROM projects p
+       WHERE p.id=$1
+         AND (p.user_id=$2 OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.owner_user_id=p.user_id AND pm.project_id=p.id AND pm.member_user_id=$2))`,
+      [req.params.id, req.userId]
+    )
 
     if (!project.rows[0]) {
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
 
-    const { rowCount } = await pool.query('DELETE FROM projects WHERE id=$1', [req.params.id])
+    const { rowCount } = await pool.query('DELETE FROM projects WHERE user_id=$1 AND id=$2', [
+      project.rows[0].user_id,
+      req.params.id,
+    ])
 
     if (!rowCount) {
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
 
     await recordActivity(
-      req.userId,
       project.rows[0].user_id,
+      req.userId,
       req.params.id,
       project.rows[0].name,
       'a supprimé le projet'
@@ -813,6 +828,19 @@ app.delete(
       return res.status(404).json({ error: 'Projet introuvable.' })
     }
 
+    const target = await pool.query(
+      'SELECT role FROM project_members WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3',
+      [project.rows[0].user_id, req.params.id, memberId.data]
+    )
+    if (
+      ['responsable', 'administrateur'].includes(target.rows[0]?.role) &&
+      !(await hasProjectPermission(req.userId, req.params.id, 'can_manage_roles'))
+    ) {
+      return res.status(403).json({
+        error: 'Seul le propriétaire ou un Administrateur peut retirer ce membre.',
+      })
+    }
+
     const { rowCount } = await pool.query(
       'DELETE FROM project_members WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3',
       [project.rows[0].user_id, req.params.id, memberId.data]
@@ -840,10 +868,7 @@ app.post(
     const input = taskInput.safeParse(req.body)
     if (!input.success)
       return res.status(400).json({ error: 'Informations de la tâche invalides.' })
-    const suppliedId = req.body.id === undefined ? null : entityId.safeParse(req.body.id)
-    if (suppliedId && !suppliedId.success)
-      return res.status(400).json({ error: 'Identifiant de la tâche invalide.' })
-    const task = { id: suppliedId?.data || crypto.randomUUID(), ...input.data }
+    const task = { id: crypto.randomUUID(), ...input.data }
     if (!(await hasProjectPermission(req.userId, task.projectId, 'can_create_tasks')))
       return res
         .status(403)
@@ -855,7 +880,7 @@ app.post(
     if (!owner.rowCount) return res.status(404).json({ error: 'Projet introuvable.' })
     const { rows } = await pool.query(
       `INSERT INTO tasks(user_id,id,project_id,title,person,due,status,color)
-    SELECT $1,$2,$3,$4,u.name,$5,$6,$7 FROM users u WHERE u.id=$8
+    SELECT $1,$2,$3,$4,COALESCE(NULLIF($9,''),u.name),$5,$6,$7 FROM users u WHERE u.id=$8
     RETURNING id,title,project_id AS "projectId",person,to_char(due,'YYYY-MM-DD') AS due,status,color`,
       [
         owner.rows[0].user_id,
@@ -866,6 +891,7 @@ app.post(
         task.status,
         task.color,
         req.userId,
+        task.person.trim(),
       ]
     )
     await recordActivity(
@@ -928,8 +954,14 @@ app.patch(
       return res
         .status(403)
         .json({ error: 'Vous n’avez pas l’autorisation de modifier les tâches de ce projet.' })
+    const destination = await pool.query(
+      'SELECT user_id FROM projects WHERE id=$1 AND (user_id=$2 OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.owner_user_id=projects.user_id AND pm.project_id=projects.id AND pm.member_user_id=$2))',
+      [value.projectId, req.userId]
+    )
+    if (!destination.rows[0]) return res.status(404).json({ error: 'Projet introuvable.' })
+    const newOwnerId = destination.rows[0].user_id
     const { rows } = await pool.query(
-      'UPDATE tasks SET project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
+      'UPDATE tasks SET user_id=$9,project_id=$3,title=$4,person=$5,due=$6,status=$7,color=$8 WHERE user_id=$1 AND id=$2 RETURNING id,title,project_id AS "projectId",person,to_char(due,\'YYYY-MM-DD\') AS due,status,color',
       [
         current.rows[0].ownerId,
         req.params.id,
@@ -939,15 +971,10 @@ app.patch(
         value.due || null,
         value.status,
         value.color,
+        newOwnerId,
       ]
     )
-    await recordActivity(
-      current.rows[0].ownerId,
-      req.userId,
-      value.projectId,
-      value.title,
-      'a modifié la tâche'
-    )
+    await recordActivity(newOwnerId, req.userId, value.projectId, value.title, 'a modifié la tâche')
     res.json(rows[0])
   })
 )
