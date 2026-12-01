@@ -159,6 +159,8 @@ describe('session revocation', () => {
     ])
 
     await pool.query('ALTER TABLE users DROP COLUMN session_version')
+    // Simule une base antérieure aux migrations versionnées : tout est rejoué.
+    await pool.query('DELETE FROM schema_migrations')
     await initializeDatabase()
     await initializeDatabase()
 
@@ -166,6 +168,11 @@ describe('session revocation', () => {
       'SELECT name,email,password_hash,session_version FROM users WHERE id=$1',
       [users.owner.id]
     )
+    const migrations = await pool.query('SELECT name FROM schema_migrations ORDER BY name')
+    expect(migrations.rows.map(({ name }) => name)).toEqual([
+      '001_baseline.sql',
+      '002_drop_team_member_roles.sql',
+    ])
     expect(after.rows[0]).toMatchObject({
       name: before.rows[0].name,
       email: before.rows[0].email,
