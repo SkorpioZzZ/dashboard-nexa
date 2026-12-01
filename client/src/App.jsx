@@ -7,7 +7,6 @@ import { Sidebar } from './components/shared.jsx'
 import { AuthPage } from './pages/AuthPage.jsx'
 import { CalendarPage } from './pages/CalendarPage.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
-import { EmailPage } from './pages/EmailPage.jsx'
 import { ProjectPage } from './pages/ProjectPage.jsx'
 import { ProjectsPage } from './pages/ProjectsPage.jsx'
 import { SettingsPage } from './pages/SettingsPage.jsx'
@@ -148,7 +147,6 @@ export default function App() {
               path="/calendrier"
               element={<CalendarPage projects={projects} tasks={tasks} />}
             />
-            <Route path="/email" element={<EmailPage />} />
             <Route path="/raccourcis" element={<ShortcutsPage />} />
             <Route
               path="/parametres"

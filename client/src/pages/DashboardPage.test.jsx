@@ -61,12 +61,10 @@ describe('DashboardPage', () => {
     })
   })
 
-  it('links to existing Mail and Raccourcis pages', () => {
+  it('links to existing Raccourcis and Historique pages', () => {
     renderDashboard()
 
-    expect(screen.getByRole('heading', { name: 'Derniers e-mails' })).toBeInTheDocument()
-    expect(screen.getByText(/ne sont pas synchronisés/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Voir Mail →' })).toHaveAttribute('href', '/email')
+    expect(screen.queryByRole('heading', { name: 'Derniers e-mails' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Gérer →' })).toHaveAttribute('href', '/raccourcis')
     expect(screen.getByRole('heading', { name: 'Raccourcis' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Historique →' })).toHaveAttribute('href', '/activite')

@@ -209,24 +209,6 @@ export function ActivityRows({ activity }) {
   })
 }
 
-export function EmailRows({ emails }) {
-  return (
-    <div className="email-list">
-      {emails.map((email) => (
-        <article className={`email-item ${email.unread ? 'unread' : ''}`} key={email.subject}>
-          <Avatar initials={email.initials} color={email.color} />
-          <span className="email-copy">
-            <strong>{email.sender}</strong>
-            <b>{email.subject}</b>
-            <small>{email.preview}</small>
-          </span>
-          <time>{email.time}</time>
-        </article>
-      ))}
-    </div>
-  )
-}
-
 export function ProjectRow({ project }) {
   const navigate = useNavigate()
   return (

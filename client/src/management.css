@@ -718,13 +718,11 @@
 }
 .dashboard-overview-panel .task-table,
 .dashboard-overview-panel .activity-list,
-.dashboard-overview-panel .email-list,
 .dashboard-overview-panel .shortcut-grid {
   min-height: 0;
 }
 .dashboard-main-grid .task-table,
 .dashboard-main-grid .activity-list,
-.dashboard-secondary-grid .email-list,
 .dashboard-secondary-grid .shortcut-grid {
   flex: 1 1 auto;
 }
@@ -764,18 +762,8 @@
   gap: 12px;
   margin-bottom: 10px;
 }
-.dashboard-overview-panel .email-item {
-  padding: 10px 0;
-}
 .dashboard-overview-panel .activity-item {
   padding: 9px 0;
-}
-.dashboard-overview-panel .demo-note {
-  display: block;
-  margin-top: 11px;
-  color: #9997a5;
-  font-size: 9px;
-  line-height: 1.5;
 }
 .project-modal-backdrop {
   z-index: 20;

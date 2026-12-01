@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   ActivityRows,
-  EmailRows,
   Header,
   Icon,
   ProjectRow,
@@ -10,7 +9,7 @@ import {
   TaskTable,
 } from '../components/shared.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
-import { developmentApps, recentEmails } from '../data/initialData.js'
+import { developmentApps } from '../data/initialData.js'
 import { getProjectsWithProgress } from '../lib/projects.js'
 
 export function DashboardPage({
@@ -167,21 +166,6 @@ export function DashboardPage({
               </section>
             </section>
             <section className="dashboard-overview-grid dashboard-secondary-grid">
-              <section className="panel dashboard-overview-panel">
-                <div className="panel-header">
-                  <div>
-                    <h2>Derniers e-mails</h2>
-                    <p>Exemples de messages de démonstration.</p>
-                  </div>
-                  <NavLink className="text-link" to="/email">
-                    Voir Mail →
-                  </NavLink>
-                </div>
-                <EmailRows emails={recentEmails.slice(0, 3)} />
-                <small className="demo-note">
-                  Ces messages ne sont pas synchronisés avec une boîte e-mail.
-                </small>
-              </section>
               <section className="panel dashboard-overview-panel">
                 <div className="panel-header">
                   <div>
