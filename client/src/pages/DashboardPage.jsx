@@ -16,6 +16,8 @@ export function DashboardPage({
   projects,
   tasks,
   activity,
+  hasMoreActivity = false,
+  onLoadMoreActivity,
   user,
   showAllActivity = false,
   onDeleteProject,
@@ -93,6 +95,11 @@ export function DashboardPage({
                 <ActivityRows activity={activity} />
               ) : (
                 <p>Aucune activité pour le moment.</p>
+              )}
+              {hasMoreActivity && (
+                <button className="secondary-button" type="button" onClick={onLoadMoreActivity}>
+                  Charger plus d’activité
+                </button>
               )}
             </div>
           ) : (

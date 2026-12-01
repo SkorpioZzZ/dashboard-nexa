@@ -1,26 +1,31 @@
 import { useCallback, useState } from 'react'
 import { api } from '../lib/api.js'
 
+const ACTIVITY_PAGE_SIZE = 30
+
 export function useWorkspaceData() {
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [activity, setActivity] = useState([])
+  const [hasMoreActivity, setHasMoreActivity] = useState(false)
 
   const refreshWorkspace = useCallback(async () => {
     const [nextProjects, nextTasks, nextActivity] = await Promise.all([
       api('/projects'),
       api('/tasks'),
-      api('/activity'),
+      api(`/activity?limit=${ACTIVITY_PAGE_SIZE}`),
     ])
     setProjects(nextProjects)
     setTasks(nextTasks)
     setActivity(nextActivity)
+    setHasMoreActivity(nextActivity.length === ACTIVITY_PAGE_SIZE)
   }, [])
 
   const clearWorkspace = () => {
     setProjects([])
     setTasks([])
     setActivity([])
+    setHasMoreActivity(false)
   }
 
   const run = async (operation) => {
@@ -31,6 +36,18 @@ export function useWorkspaceData() {
     } catch (error) {
       window.alert(error.message)
       return null
+    }
+  }
+
+  const loadMoreActivity = async () => {
+    const last = activity.at(-1)
+    if (!last) return
+    try {
+      const more = await api(`/activity?limit=${ACTIVITY_PAGE_SIZE}&before=${last.id}`)
+      setActivity((current) => [...current, ...more])
+      setHasMoreActivity(more.length === ACTIVITY_PAGE_SIZE)
+    } catch (error) {
+      window.alert(error.message)
     }
   }
 
@@ -71,6 +88,8 @@ export function useWorkspaceData() {
     projects,
     tasks,
     activity,
+    hasMoreActivity,
+    loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
     createProject,

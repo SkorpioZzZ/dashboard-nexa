@@ -71,7 +71,12 @@ describe('session integration in App', () => {
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toHaveTextContent(
       'tasks=Vérifier le tableau|activity=Projet Nexa|all=true'
     )
-    expect(api.mock.calls).toEqual([['/auth/me'], ['/projects'], ['/tasks'], ['/activity']])
+    expect(api.mock.calls).toEqual([
+      ['/auth/me'],
+      ['/projects'],
+      ['/tasks'],
+      ['/activity?limit=30'],
+    ])
   })
 
   it('shows the authentication screen when the session is absent or refused', async () => {
@@ -96,7 +101,7 @@ describe('session integration in App', () => {
       '/auth/me',
       '/projects',
       '/tasks',
-      '/activity',
+      '/activity?limit=30',
     ])
     expect(window.alert).not.toHaveBeenCalled()
   })
@@ -121,7 +126,7 @@ describe('session integration in App', () => {
       ],
       ['/projects'],
       ['/tasks'],
-      ['/activity'],
+      ['/activity?limit=30'],
     ])
   })
 

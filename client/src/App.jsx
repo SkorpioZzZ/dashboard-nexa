@@ -32,6 +32,8 @@ export default function App() {
     projects,
     tasks,
     activity,
+    hasMoreActivity,
+    loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
     createProject,
@@ -138,6 +140,8 @@ export default function App() {
                   projects={projects}
                   tasks={tasks}
                   activity={activity}
+                  hasMoreActivity={hasMoreActivity}
+                  onLoadMoreActivity={loadMoreActivity}
                   showAllActivity
                 />
               }
