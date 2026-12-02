@@ -2,15 +2,18 @@ import { useState } from 'react'
 import { Header } from '../components/shared.jsx'
 import { getProjectColor } from '../lib/colors.js'
 
+// Page « Calendrier » : grille du mois avec les échéances des tâches et des projets.
 export function CalendarPage({ projects, tasks }) {
   const [month, setMonth] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1)
   )
   const year = month.getFullYear()
   const index = month.getMonth()
+  // `offset` = cases vides avant le 1er (semaine commençant le lundi) ; `days` = nombre de jours du mois.
   const offset = (new Date(year, index, 1).getDay() + 6) % 7
   const days = new Date(year, index + 1, 0).getDate()
   const projectColors = new Map(projects.map((project) => [project.id, project.color]))
+  // Toutes les échéances à placer dans le calendrier.
   const events = [
     ...tasks.map((task) => ({
       due: task.due,

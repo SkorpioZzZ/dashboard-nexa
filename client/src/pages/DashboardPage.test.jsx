@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage.jsx'
 import { dateOffset } from '../lib/projects.js'
 
+vi.mock('../lib/api.js', () => ({
+  api: vi.fn().mockResolvedValue({ configured: false, connected: false, email: null }),
+}))
+
 function CurrentPath() {
   const location = useLocation()
   return <output data-testid="path">{location.pathname}</output>

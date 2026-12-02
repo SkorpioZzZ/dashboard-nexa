@@ -377,54 +377,54 @@ export function QuizPage({ demo = false }) {
             </aside>
           ) : (
             <aside className="panel quiz-leaderboard">
-            <div className="quiz-leaderboard-heading">
-              <div>
-                <p className="quiz-eyebrow">CLASSEMENT HEBDOMADAIRE</p>
-                <h2>Les meilleurs joueurs</h2>
+              <div className="quiz-leaderboard-heading">
+                <div>
+                  <p className="quiz-eyebrow">CLASSEMENT HEBDOMADAIRE</p>
+                  <h2>Les meilleurs joueurs</h2>
+                </div>
+                <button
+                  className="quiz-refresh-button"
+                  aria-label="Actualiser le classement"
+                  disabled={refreshingLeaderboard}
+                  onClick={refreshLeaderboard}
+                  title="Actualiser le classement"
+                >
+                  {refreshingLeaderboard ? '…' : '↻'}
+                </button>
               </div>
-              <button
-                className="quiz-refresh-button"
-                aria-label="Actualiser le classement"
-                disabled={refreshingLeaderboard}
-                onClick={refreshLeaderboard}
-                title="Actualiser le classement"
-              >
-                {refreshingLeaderboard ? '…' : '↻'}
-              </button>
-            </div>
-            {currentEntry && (
-              <div className="quiz-my-rank">
-                <span>Votre meilleur rang</span>
-                <strong>{rankLabel(currentEntry.rank)}</strong>
-                <small>{currentEntry.score} pts</small>
-              </div>
-            )}
-            {leaderboard?.entries.length ? (
-              <ol className="quiz-rank-list">
-                {leaderboard.entries.map((entry) => (
-                  <li className={entry.isCurrentUser ? 'current-user' : ''} key={entry.rank}>
-                    <span className={`quiz-rank-number rank-${entry.rank}`}>{entry.rank}</span>
-                    <span className="quiz-rank-name">
-                      {entry.isCurrentUser ? 'Vous' : entry.name}
-                    </span>
-                    <span className="quiz-rank-score">
-                      {entry.score}
-                      <small> pts</small>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="quiz-leaderboard-empty">
-                <span aria-hidden="true">✨</span>
-                <p>Le classement est encore vide.</p>
-                <small>Soyez la première personne à jouer cette semaine !</small>
-              </div>
-            )}
-            <p className="quiz-leaderboard-note">
-              Votre meilleur score de la semaine compte. En cas d’égalité, le temps le plus rapide
-              passe devant.
-            </p>
+              {currentEntry && (
+                <div className="quiz-my-rank">
+                  <span>Votre meilleur rang</span>
+                  <strong>{rankLabel(currentEntry.rank)}</strong>
+                  <small>{currentEntry.score} pts</small>
+                </div>
+              )}
+              {leaderboard?.entries.length ? (
+                <ol className="quiz-rank-list">
+                  {leaderboard.entries.map((entry) => (
+                    <li className={entry.isCurrentUser ? 'current-user' : ''} key={entry.rank}>
+                      <span className={`quiz-rank-number rank-${entry.rank}`}>{entry.rank}</span>
+                      <span className="quiz-rank-name">
+                        {entry.isCurrentUser ? 'Vous' : entry.name}
+                      </span>
+                      <span className="quiz-rank-score">
+                        {entry.score}
+                        <small> pts</small>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="quiz-leaderboard-empty">
+                  <span aria-hidden="true">✨</span>
+                  <p>Le classement est encore vide.</p>
+                  <small>Soyez la première personne à jouer cette semaine !</small>
+                </div>
+              )}
+              <p className="quiz-leaderboard-note">
+                Votre meilleur score de la semaine compte. En cas d’égalité, le temps le plus rapide
+                passe devant.
+              </p>
             </aside>
           )}
         </div>

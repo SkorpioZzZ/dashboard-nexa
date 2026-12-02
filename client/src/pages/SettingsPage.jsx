@@ -4,6 +4,7 @@ import { api } from '../lib/api.js'
 import { readSaved } from '../lib/storage.js'
 import { colorThemes } from '../lib/colors.js'
 
+// Page « Paramètres » : préférences (enregistrées dans le navigateur), profil, mot de passe et suppression du compte.
 export function SettingsPage({
   user,
   onUserUpdated,
@@ -29,6 +30,7 @@ export function SettingsPage({
     onThemeChange?.(theme)
     setMessage('Thème appliqué.')
   }
+  // Enregistre les préférences dans le navigateur.
   function save(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -51,6 +53,7 @@ export function SettingsPage({
     onThemeChange?.(next.preferences.theme)
     setMessage('Préférences enregistrées.')
   }
+  // Met à jour le profil.
   async function updateProfile(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -69,6 +72,7 @@ export function SettingsPage({
       setMessage(error.message)
     }
   }
+  // Change le mot de passe.
   async function updatePassword(event) {
     event.preventDefault()
     const form = event.currentTarget
@@ -114,9 +118,7 @@ export function SettingsPage({
                       type="radio"
                       name="theme"
                       value={theme.value}
-                      checked={
-                        (settings.preferences?.theme || 'violet') === theme.value
-                      }
+                      checked={(settings.preferences?.theme || 'violet') === theme.value}
                       onChange={(event) => chooseTheme(event.target.value)}
                     />
                     <span className="theme-swatch" aria-hidden="true" />

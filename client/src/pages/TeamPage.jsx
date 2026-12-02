@@ -1,25 +1,18 @@
 import { useEffect, useState } from 'react'
-import { Avatar, Header } from '../components/shared.jsx'
+import { Avatar, Header, RoleBadge } from '../components/shared.jsx'
 import { api } from '../lib/api.js'
 
-const TEAM_ROLES = [
-  { value: 'lecteur', label: 'Lecteur' },
-  { value: 'developpeur', label: 'Développeur' },
-  { value: 'responsable', label: 'Responsable' },
-  { value: 'administrateur', label: 'Administrateur' },
-]
-
+// Page « Équipe » : liste des membres, ajout par email et retrait.
 export function TeamPage() {
   const [members, setMembers] = useState([])
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState('Lecteur')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [removingId, setRemovingId] = useState(null)
-  const [updatingRoleId, setUpdatingRoleId] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+  // Charge l'équipe au premier affichage.
   useEffect(() => {
     let cancelled = false
 
@@ -39,6 +32,7 @@ export function TeamPage() {
     }
   }, [])
 
+  // Ajoute un membre à l'équipe.
   async function save(event) {
     event.preventDefault()
     setError('')
@@ -48,15 +42,11 @@ export function TeamPage() {
     try {
       const member = await api('/team', {
         method: 'POST',
-        body: JSON.stringify({
-          email: email.trim(),
-          role,
-        }),
+        body: JSON.stringify({ email: email.trim() }),
       })
 
       setMembers((current) => [...current, member])
       setEmail('')
-      setRole('Lecteur')
       setSuccess(`${member.name} a été ajouté à votre équipe.`)
     } catch (err) {
       setError(err.message)
@@ -65,31 +55,7 @@ export function TeamPage() {
     }
   }
 
-  async function updateRole(member, newRole) {
-    if (member.role === newRole) return
-
-    setError('')
-    setSuccess('')
-    setUpdatingRoleId(member.id)
-
-    try {
-      const updated = await api(`/team/${member.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ role: newRole }),
-      })
-
-      setMembers((current) =>
-        current.map((item) => (item.id === member.id ? { ...item, role: updated.role } : item))
-      )
-
-      setSuccess(`Le rôle de ${member.name} a été modifié.`)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setUpdatingRoleId(null)
-    }
-  }
-
+  // Retire un membre de l'équipe.
   async function remove(id) {
     setError('')
     setSuccess('')
@@ -119,8 +85,8 @@ export function TeamPage() {
                 Saisissez l’adresse e-mail d’un compte Nexa existant pour l’ajouter à votre équipe.
               </p>
               <p>
-                Les rôles sont informatifs : ils ne modifient pas les autorisations d’accès aux
-                projets.
+                Votre équipe sert de carnet d’adresses. Les rôles et les autorisations se
+                définissent projet par projet, depuis la page du projet.
               </p>
             </div>
           </div>
@@ -136,17 +102,6 @@ export function TeamPage() {
                 maxLength={254}
                 required
               />
-            </label>
-
-            <label>
-              Rôle
-              <select value={role} onChange={(event) => setRole(event.target.value)}>
-                {TEAM_ROLES.map((item) => (
-                  <option key={item.value} value={item.value}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
             </label>
 
             <button className="primary-button" type="submit" disabled={submitting}>
@@ -180,39 +135,30 @@ export function TeamPage() {
                 .join('')
                 .toUpperCase()
 
-              const knownRole = member.role || 'Lecteur'
-
               return (
                 <article className="team-card" key={member.id}>
                   <Avatar initials={initials} color="blue" />
                   <h2>{member.name}</h2>
 
-                  <label>
-                    Rôle
-                    <select
-                      value={knownRole}
-                      disabled={updatingRoleId === member.id || removingId === member.id}
-                      onChange={(event) => updateRole(member, event.target.value)}
-                    >
-                      {!TEAM_ROLES.some((item) => item.value === knownRole) && (
-                        <option value={knownRole}>{knownRole}</option>
-                      )}
-                      {TEAM_ROLES.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  {updatingRoleId === member.id && <p>Enregistrement du rôle…</p>}
-
                   <a href={`mailto:${member.email}`}>{member.email}</a>
+
+                  <ul className="team-roles" aria-label={`Rôles de ${member.name}`}>
+                    {member.projects?.length ? (
+                      member.projects.map((project) => (
+                        <li key={project.id}>
+                          <span>{project.name}</span>
+                          <RoleBadge role={project.role} />
+                        </li>
+                      ))
+                    ) : (
+                      <li>Aucun projet partagé</li>
+                    )}
+                  </ul>
 
                   <button
                     className="team-remove-button"
                     type="button"
-                    disabled={removingId === member.id || updatingRoleId === member.id}
+                    disabled={removingId === member.id}
                     onClick={() => remove(member.id)}
                   >
                     {removingId === member.id ? 'Retrait…' : 'Retirer'}

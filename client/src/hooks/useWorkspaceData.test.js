@@ -41,7 +41,7 @@ describe('useWorkspaceData', () => {
     expect(result.current.projects).toEqual(projects)
     expect(result.current.tasks).toEqual(tasks)
     expect(result.current.activity).toEqual(activity)
-    expect(api.mock.calls).toEqual([['/projects'], ['/tasks'], ['/activity']])
+    expect(api.mock.calls).toEqual([['/projects'], ['/tasks'], ['/activity?limit=30']])
   })
 
   it.each([
@@ -98,7 +98,7 @@ describe('useWorkspaceData', () => {
       })
 
       expect(operationResult).toEqual(expectedResult ?? mutationResult)
-      expect(api.mock.calls).toEqual([request, ['/projects'], ['/tasks'], ['/activity']])
+      expect(api.mock.calls).toEqual([request, ['/projects'], ['/tasks'], ['/activity?limit=30']])
       expect(result.current.projects).toEqual(projects)
       expect(result.current.tasks).toEqual(tasks)
       expect(result.current.activity).toEqual(activity)
@@ -181,7 +181,7 @@ describe('useWorkspaceData', () => {
       ['/tasks', { method: 'POST', body: JSON.stringify({ title: 'Tâche créée' }) }],
       ['/projects'],
       ['/tasks'],
-      ['/activity'],
+      ['/activity?limit=30'],
     ])
     expect(result.current.projects).toEqual([])
     expect(result.current.tasks).toEqual([])

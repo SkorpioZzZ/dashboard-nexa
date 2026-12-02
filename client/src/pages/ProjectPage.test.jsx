@@ -30,6 +30,7 @@ it('shares a project using the selected permission role', async () => {
                   client: 'Nexa',
                   color: 'purple',
                   isOwner: true,
+                  permissions: { can_manage_members: true, can_manage_roles: true },
                   members: [],
                 },
               ]}
@@ -132,6 +133,14 @@ it('keeps the keyboard-accessible status selector and does not render it for a r
     name: 'Projet Nexa',
     isOwner: false,
     role: 'developpeur',
+    permissions: {
+      can_edit_tasks: true,
+      can_delete_tasks: false,
+      can_manage_members: false,
+      can_manage_roles: false,
+      can_edit_project: false,
+      can_delete_project: false,
+    },
     members: [],
   }
   const onUpdateTask = vi.fn().mockResolvedValue(null)
@@ -158,20 +167,19 @@ it('keeps the keyboard-accessible status selector and does not render it for a r
   )
 
   const { rerender } = render(page(project))
-  expect(
-    screen.getByRole('button', { name: 'Déplacer la tâche Préparer la revue' })
-  ).toBeInTheDocument()
+  expect(screen.getByLabelText('Statut de Préparer la revue')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Statut de Préparer la revue'), {
     target: { value: 'En cours' },
   })
   expect(onUpdateTask).toHaveBeenCalledWith('task-1', { status: 'En cours' })
 
-  rerender(page({ ...project, role: 'lecteur' }))
-  expect(screen.queryByLabelText('Statut de Préparer la revue')).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', {
-      name: 'Déplacer la tâche Préparer la revue',
+  rerender(
+    page({
+      ...project,
+      role: 'lecteur',
+      permissions: { ...project.permissions, can_edit_tasks: false },
     })
-  ).not.toBeInTheDocument()
+  )
+  expect(screen.queryByLabelText('Statut de Préparer la revue')).not.toBeInTheDocument()
   expect(screen.getByText('À faire')).toBeInTheDocument()
 })

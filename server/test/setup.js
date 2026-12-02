@@ -65,7 +65,7 @@ const taskIds = { shared: 'test-shared-task', private: 'test-private-task' }
 async function resetDatabase() {
   const passwordHash = `${fixedSalt}:${(await scrypt(password, fixedSalt, 64)).toString('hex')}`
   await pool.query(
-    'TRUNCATE rate_limit_buckets, activity_events, quiz_attempts, tasks, project_members, projects, users RESTART IDENTITY CASCADE'
+    'TRUNCATE rate_limit_buckets, activity_events, quiz_attempts, tasks, project_members, team_members, projects, users RESTART IDENTITY CASCADE'
   )
 
   for (const user of Object.values(users)) {
@@ -91,15 +91,8 @@ async function resetDatabase() {
     admin: 'administrateur',
   })) {
     await pool.query(
-      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role,can_create_tasks,can_edit_tasks,can_delete_tasks) VALUES($1,$2,$3,$4,$5,$5,$6)',
-      [
-        users.owner.id,
-        projectIds.shared,
-        users[key].id,
-        role,
-        role !== 'lecteur',
-        role === 'responsable' || role === 'administrateur',
-      ]
+      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role) VALUES($1,$2,$3,$4)',
+      [users.owner.id, projectIds.shared, users[key].id, role]
     )
   }
 

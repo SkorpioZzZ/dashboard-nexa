@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Header, TaskTable } from '../components/shared.jsx'
 import { dateOffset } from '../lib/projects.js'
 
+// Page « Tâches » : liste de toutes les tâches avec filtre (toutes, terminées, en retard).
 export function TasksPage({ projects, tasks }) {
   const [filter, setFilter] = useState('Toutes')
+  // Tâches affichées selon le filtre choisi ; « en retard » = échéance dépassée et pas terminée.
   const shown =
     filter === 'Terminées'
       ? tasks.filter((task) => task.status === 'Terminé')

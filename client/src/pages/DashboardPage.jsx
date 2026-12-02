@@ -12,17 +12,23 @@ import {
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { developmentApps, recentEmails, statuses } from '../data/initialData.js'
 import { dateOffset, getProjectsWithProgress } from '../lib/projects.js'
+import { useMail } from '../hooks/useMail.js'
 
+// Tableau de bord (ou page « Activité » avec `showAllActivity`) : statistiques, projets en cours, activité.
 export function DashboardPage({
   projects,
   tasks,
   activity,
+  hasMoreActivity = false,
+  onLoadMoreActivity,
   user,
   showAllActivity = false,
   onDeleteProject,
   onCreateProject,
 }) {
+  const mail = useMail()
   const [isProjectModalOpen, setProjectModalOpen] = useState(false)
+  // Projets avec avancement, et compteurs pour les cartes de statistiques.
   const calculatedProjects = getProjectsWithProgress(projects, tasks)
   const completedProjects = calculatedProjects.filter((project) => project.status === 'Terminé')
   const completedTasks = tasks.filter((task) => task.status === 'Terminé').length
@@ -40,6 +46,7 @@ export function DashboardPage({
     status,
     count: tasks.filter((task) => task.status === status).length,
   }))
+  // Nom affiché dans l'accueil, avec plusieurs solutions de repli.
   const displayName =
     user?.name?.trim() ||
     [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
@@ -47,6 +54,7 @@ export function DashboardPage({
     user?.email?.split('@')[0] ||
     ''
 
+  // Ferme la fenêtre « Nouveau projet » avec la touche Échap.
   useEffect(() => {
     if (!isProjectModalOpen) return undefined
     const closeOnEscape = (event) => {
@@ -166,6 +174,11 @@ export function DashboardPage({
               ) : (
                 <p className="activity-empty">L’activité de vos projets apparaîtra ici.</p>
               )}
+              {hasMoreActivity && (
+                <button className="secondary-button" type="button" onClick={onLoadMoreActivity}>
+                  Charger plus d’activité
+                </button>
+              )}
             </div>
           ) : (
             <div className="project-list">
@@ -206,8 +219,7 @@ export function DashboardPage({
                       className="text-link"
                       onClick={() => setProjectModalOpen(true)}
                     >
-                      {projects.length ? 'Créer un nouveau projet' : 'Créer votre premier projet'}{' '}
-                      →
+                      {projects.length ? 'Créer un nouveau projet' : 'Créer votre premier projet'} →
                     </button>
                   )}
                 </div>
@@ -254,16 +266,30 @@ export function DashboardPage({
                 <div className="panel-header">
                   <div>
                     <h2>Derniers e-mails</h2>
-                    <p>Exemples de messages de démonstration.</p>
+                    <p>
+                      {mail.connected
+                        ? `Gmail : ${mail.email}`
+                        : 'Exemples de messages de démonstration.'}
+                    </p>
                   </div>
                   <NavLink className="text-link" to="/email">
                     Voir Mail →
                   </NavLink>
                 </div>
-                <EmailRows emails={recentEmails.slice(0, 3)} />
-                <small className="demo-note">
-                  Ces messages ne sont pas synchronisés avec une boîte e-mail.
-                </small>
+                {mail.connected ? (
+                  mail.messages.length ? (
+                    <EmailRows emails={mail.messages.slice(0, 3)} />
+                  ) : (
+                    <p>Aucun message dans la boîte de réception.</p>
+                  )
+                ) : (
+                  <>
+                    <EmailRows emails={recentEmails.slice(0, 3)} />
+                    <small className="demo-note">
+                      Ces messages ne sont pas synchronisés avec une boîte e-mail.
+                    </small>
+                  </>
+                )}
               </section>
               <section className="panel dashboard-overview-panel">
                 <div className="panel-header">

@@ -71,7 +71,12 @@ describe('session integration in App', () => {
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toHaveTextContent(
       'tasks=Vérifier le tableau|activity=Projet Nexa|all=true'
     )
-    expect(api.mock.calls).toEqual([['/auth/me'], ['/projects'], ['/tasks'], ['/activity']])
+    expect(api.mock.calls).toEqual([
+      ['/auth/me'],
+      ['/projects'],
+      ['/tasks'],
+      ['/activity?limit=30'],
+    ])
   })
 
   it('restores the saved color theme when loading the workspace', async () => {
@@ -106,7 +111,7 @@ describe('session integration in App', () => {
       '/auth/me',
       '/projects',
       '/tasks',
-      '/activity',
+      '/activity?limit=30',
     ])
     expect(window.alert).not.toHaveBeenCalled()
   })
@@ -147,7 +152,7 @@ describe('session integration in App', () => {
       ],
       ['/projects'],
       ['/tasks'],
-      ['/activity'],
+      ['/activity?limit=30'],
     ])
   })
 
@@ -174,7 +179,9 @@ describe('session integration in App', () => {
     await screen.findByRole('heading', { name: 'Bienvenue sur Nexa' })
     fireEvent.click(screen.getByRole('button', { name: 'Nouveau sur Nexa ? Créer un compte' }))
     api.mockRejectedValueOnce(
-      new Error('La base de données est temporairement indisponible. Vérifiez PostgreSQL puis réessayez.')
+      new Error(
+        'La base de données est temporairement indisponible. Vérifiez PostgreSQL puis réessayez.'
+      )
     )
 
     fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Ousmane' } })
@@ -190,9 +197,7 @@ describe('session integration in App', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Vérifiez PostgreSQL puis réessayez'
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vérifiez PostgreSQL puis réessayez')
     expect(screen.getByRole('button', { name: 'Créer mon compte' })).toBeEnabled()
     expect(api.mock.calls.at(-1)).toEqual([
       '/auth/register',
@@ -243,7 +248,7 @@ describe('session integration in App', () => {
     })
   })
 
-  it('alerts and keeps the session when logout fails', async () => {
+  it('shows a toast and keeps the session when logout fails', async () => {
     queueWorkspace()
     render(<App />)
     expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
@@ -251,9 +256,8 @@ describe('session integration in App', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
 
-    await waitFor(() => {
-      expect(window.alert).toHaveBeenCalledWith('Déconnexion impossible')
-    })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Déconnexion impossible')
+    expect(window.alert).not.toHaveBeenCalled()
     expect(screen.getByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
     expect(api.mock.calls.at(-1)).toEqual(['/auth/logout', { method: 'POST' }])
   })

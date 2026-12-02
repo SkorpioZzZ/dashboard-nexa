@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { projectColors } from '../lib/colors.js'
 
+// Formulaire de création de projet, réutilisé sur plusieurs pages.
 export function ProjectForm({
   onCreate,
   onCreated,
@@ -17,6 +18,7 @@ export function ProjectForm({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  // Crée le projet ; le formulaire est vidé seulement si la création a réussi.
   async function submit(event) {
     event.preventDefault()
     setError('')

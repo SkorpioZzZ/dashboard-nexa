@@ -2,27 +2,40 @@ import { useCallback, useRef, useState } from 'react'
 import { api } from '../lib/api.js'
 import { demoActivity, demoProjects, demoTasks, demoUser } from '../data/demoWorkspace.js'
 
-export function useWorkspaceData({ demo = false } = {}) {
+// Taille d'une page du journal d'activité.
+const ACTIVITY_PAGE_SIZE = 30
+
+// Hook central des données : projets, tâches et activité, avec les actions pour les modifier.
+// `notify` affiche les erreurs d'une action (toast dans l'application, alert par défaut).
+export function useWorkspaceData({
+  demo = false,
+  notify = (message) => window.alert(message),
+} = {}) {
   const [projects, setProjects] = useState([])
   const [tasks, setTasks] = useState([])
   const [activity, setActivity] = useState([])
+  const [hasMoreActivity, setHasMoreActivity] = useState(false)
   const demoId = useRef(0)
 
+  // Recharge tout depuis le serveur.
   const refreshWorkspace = useCallback(async () => {
     const [nextProjects, nextTasks, nextActivity] = await Promise.all([
       api('/projects'),
       api('/tasks'),
-      api('/activity'),
+      api(`/activity?limit=${ACTIVITY_PAGE_SIZE}`),
     ])
     setProjects(nextProjects)
     setTasks(nextTasks)
     setActivity(nextActivity)
+    setHasMoreActivity(nextActivity.length === ACTIVITY_PAGE_SIZE)
   }, [])
 
+  // Vide les données (ex. à la déconnexion).
   const clearWorkspace = () => {
     setProjects([])
     setTasks([])
     setActivity([])
+    setHasMoreActivity(false)
   }
 
   const startDemoWorkspace = () => {
@@ -45,6 +58,7 @@ export function useWorkspaceData({ demo = false } = {}) {
     ])
   }
 
+  // Exécute une action, recharge les données si elle réussit, sinon affiche l'erreur.
   const run = async (operation, demoOperation) => {
     if (demo) return demoOperation()
     try {
@@ -52,11 +66,25 @@ export function useWorkspaceData({ demo = false } = {}) {
       await refreshWorkspace()
       return result ?? true
     } catch (error) {
-      window.alert(error.message)
+      notify(error.message)
       return null
     }
   }
 
+  // Charge la page suivante du journal d'activité.
+  const loadMoreActivity = async () => {
+    const last = activity.at(-1)
+    if (!last) return
+    try {
+      const more = await api(`/activity?limit=${ACTIVITY_PAGE_SIZE}&before=${last.id}`)
+      setActivity((current) => [...current, ...more])
+      setHasMoreActivity(more.length === ACTIVITY_PAGE_SIZE)
+    } catch (error) {
+      notify(error.message)
+    }
+  }
+
+  // Actions sur les projets et les tâches : chacune appelle l'API puis recharge.
   const createProject = (project) =>
     run(
       () =>
@@ -154,6 +182,8 @@ export function useWorkspaceData({ demo = false } = {}) {
     projects,
     tasks,
     activity,
+    hasMoreActivity,
+    loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
     startDemoWorkspace,

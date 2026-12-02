@@ -1,3 +1,4 @@
+// Lance le serveur et le client ensemble en développement ; si l'un s'arrête, tout s'arrête.
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 
@@ -6,6 +7,7 @@ let stopping = false
 const projectRoot = path.join(__dirname, '..')
 const serverRoot = path.join(projectRoot, 'server')
 
+// Arrête tous les processus lancés.
 function stopAll(code = 0) {
   if (stopping) return
   stopping = true
@@ -15,6 +17,7 @@ function stopAll(code = 0) {
   setTimeout(() => process.exit(code), 300)
 }
 
+// Démarre un processus enfant et surveille ses erreurs.
 function run(command, args, label) {
   const child = spawn(command, args, { stdio: 'inherit' })
   children.push(child)

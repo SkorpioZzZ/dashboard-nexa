@@ -6,6 +6,8 @@ import { colorThemes } from './lib/colors.js'
 import { useWorkspaceData } from './hooks/useWorkspaceData.js'
 import { demoUser } from './data/demoWorkspace.js'
 import { Sidebar } from './components/shared.jsx'
+import { ToastProvider } from './components/Toasts.jsx'
+import { useToast } from './components/toastContext.js'
 import { AuthPage } from './pages/AuthPage.jsx'
 import { CalendarPage } from './pages/CalendarPage.jsx'
 import { DashboardPage } from './pages/DashboardPage.jsx'
@@ -22,6 +24,7 @@ import './kanban.css'
 import './management.css'
 import './quizzes.css'
 
+// Écran affiché pendant la vérification de la session.
 function LoadingScreen() {
   return (
     <main className="auth-screen">
@@ -30,7 +33,9 @@ function LoadingScreen() {
   )
 }
 
-export default function App() {
+// Composant principal : gère la connexion, charge les données et définit les pages (routes).
+function AppContent() {
+  const { notify } = useToast()
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [isDemo, setIsDemo] = useState(false)
@@ -42,6 +47,8 @@ export default function App() {
     projects,
     tasks,
     activity,
+    hasMoreActivity,
+    loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
     startDemoWorkspace,
@@ -51,12 +58,13 @@ export default function App() {
     createTask,
     updateTask,
     deleteTask,
-  } = useWorkspaceData({ demo: isDemo })
+  } = useWorkspaceData({ demo: isDemo, notify })
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
+  // Au démarrage : demande au serveur si l'utilisateur est déjà connecté, puis charge ses données.
   useEffect(() => {
     let active = true
     api('/auth/me')
@@ -76,12 +84,14 @@ export default function App() {
     }
   }, [refreshWorkspace])
 
+  // Connexion ou inscription selon `mode`.
   const signIn = async (credentials, mode) => {
     const result = await api(`/auth/${mode}`, { method: 'POST', body: JSON.stringify(credentials) })
     setUser(result.user)
     await refreshWorkspace()
   }
 
+  // Déconnexion : ferme la session et vide les données.
   const signOut = async () => {
     if (!isDemo) await api('/auth/logout', { method: 'POST' })
     setUser(null)
@@ -89,6 +99,7 @@ export default function App() {
     clearWorkspace()
   }
 
+  // Pas prêt → chargement ; pas connecté → page de connexion.
   if (!ready) return <LoadingScreen />
   if (!user)
     return (
@@ -102,6 +113,7 @@ export default function App() {
       />
     )
 
+  // Réglages enregistrés dans le navigateur (ex. page d'accueil par défaut).
   const settings = {
     language: 'fr',
     timezone: 'Europe/Paris',
@@ -117,7 +129,7 @@ export default function App() {
         <Sidebar
           user={user}
           isDemo={isDemo}
-          onLogout={() => signOut().catch((error) => window.alert(error.message))}
+          onLogout={() => signOut().catch((error) => notify(error.message))}
         />
         <div className="main-area">
           {isDemo && (
@@ -144,7 +156,6 @@ export default function App() {
                     tasks={tasks}
                     activity={activity}
                     user={user}
-                    isDemo={isDemo}
                     onCreateProject={createProject}
                     onDeleteProject={deleteProject}
                   />
@@ -181,6 +192,8 @@ export default function App() {
                   projects={projects}
                   tasks={tasks}
                   activity={activity}
+                  hasMoreActivity={hasMoreActivity}
+                  onLoadMoreActivity={loadMoreActivity}
                   showAllActivity
                 />
               }
@@ -210,5 +223,14 @@ export default function App() {
         </div>
       </div>
     </BrowserRouter>
+  )
+}
+
+// Racine : fournit les notifications (toasts) à toute l'application.
+export default function App() {
+  return (
+    <ToastProvider>
+      <AppContent />
+    </ToastProvider>
   )
 }
