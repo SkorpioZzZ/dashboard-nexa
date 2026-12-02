@@ -9,6 +9,7 @@ function key() {
   )
 }
 
+// Chiffre un texte ; le résultat contient tout le nécessaire pour le déchiffrer.
 function encrypt(plain) {
   const iv = crypto.randomBytes(12)
   const cipher = crypto.createCipheriv('aes-256-gcm', key(), iv)
@@ -16,6 +17,7 @@ function encrypt(plain) {
   return [iv, cipher.getAuthTag(), data].map((part) => part.toString('base64')).join('.')
 }
 
+// Déchiffre un texte produit par `encrypt` (échoue s'il a été modifié).
 function decrypt(payload) {
   const [iv, tag, data] = String(payload)
     .split('.')

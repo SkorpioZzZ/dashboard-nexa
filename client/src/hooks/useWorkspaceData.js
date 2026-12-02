@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react'
 import { api } from '../lib/api.js'
 
+// Taille d'une page du journal d'activité.
 const ACTIVITY_PAGE_SIZE = 30
 
+// Hook central des données : projets, tâches et activité, avec les actions pour les modifier.
 // `notify` affiche les erreurs d'une action (toast dans l'application, alert par défaut).
 export function useWorkspaceData({ notify = (message) => window.alert(message) } = {}) {
   const [projects, setProjects] = useState([])
@@ -10,6 +12,7 @@ export function useWorkspaceData({ notify = (message) => window.alert(message) }
   const [activity, setActivity] = useState([])
   const [hasMoreActivity, setHasMoreActivity] = useState(false)
 
+  // Recharge tout depuis le serveur.
   const refreshWorkspace = useCallback(async () => {
     const [nextProjects, nextTasks, nextActivity] = await Promise.all([
       api('/projects'),
@@ -22,6 +25,7 @@ export function useWorkspaceData({ notify = (message) => window.alert(message) }
     setHasMoreActivity(nextActivity.length === ACTIVITY_PAGE_SIZE)
   }, [])
 
+  // Vide les données (ex. à la déconnexion).
   const clearWorkspace = () => {
     setProjects([])
     setTasks([])
@@ -29,6 +33,7 @@ export function useWorkspaceData({ notify = (message) => window.alert(message) }
     setHasMoreActivity(false)
   }
 
+  // Exécute une action, recharge les données si elle réussit, sinon affiche l'erreur.
   const run = async (operation) => {
     try {
       const result = await operation()
@@ -40,6 +45,7 @@ export function useWorkspaceData({ notify = (message) => window.alert(message) }
     }
   }
 
+  // Charge la page suivante du journal d'activité.
   const loadMoreActivity = async () => {
     const last = activity.at(-1)
     if (!last) return
@@ -52,6 +58,7 @@ export function useWorkspaceData({ notify = (message) => window.alert(message) }
     }
   }
 
+  // Actions sur les projets et les tâches : chacune appelle l'API puis recharge.
   const createProject = (project) =>
     run(() =>
       api('/projects', {

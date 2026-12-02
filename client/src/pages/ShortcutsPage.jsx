@@ -3,6 +3,7 @@ import { Header } from '../components/shared.jsx'
 import { developmentApps } from '../data/initialData.js'
 import { readSaved } from '../lib/storage.js'
 
+// Page « Raccourcis » : liens vers des outils externes, enregistrés dans le navigateur.
 export function ShortcutsPage() {
   const [shortcuts, setShortcuts] = useState(() =>
     readSaved(
@@ -12,6 +13,7 @@ export function ShortcutsPage() {
   )
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
+  // Ajoute un raccourci (ajoute « https:// » si absent, ignore les URL invalides).
   function add(event) {
     event.preventDefault()
     const href = /^https?:\/\//i.test(url) ? url.trim() : `https://${url.trim()}`
@@ -36,6 +38,7 @@ export function ShortcutsPage() {
     setName('')
     setUrl('')
   }
+  // Supprime un raccourci.
   function remove(id) {
     const next = shortcuts.filter((item) => item.id !== id)
     setShortcuts(next)

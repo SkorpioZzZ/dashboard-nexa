@@ -1,3 +1,4 @@
+// Client Gmail (lecture seule) : connexion OAuth Google puis lecture de la boîte de réception.
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
@@ -15,10 +16,12 @@ const redirectUri = () =>
   process.env.GOOGLE_REDIRECT_URI ||
   `http://localhost:${process.env.PORT || 3000}/api/mail/callback`
 
+// Vrai si les identifiants Google sont renseignés dans l'environnement.
 function isConfigured() {
   return Boolean(clientId() && clientSecret())
 }
 
+// URL de la page Google où l'utilisateur autorise l'accès à ses mails.
 function buildAuthUrl(state) {
   const params = new URLSearchParams({
     client_id: clientId(),
@@ -32,6 +35,7 @@ function buildAuthUrl(state) {
   return `${AUTH_URL}?${params}`
 }
 
+// Appel HTTP vers Google, avec conversion des échecs en erreurs claires.
 async function request(url, options) {
   let response
   try {
@@ -61,9 +65,11 @@ function tokenRequest(fields) {
   })
 }
 
-const exchangeCode = (code) =>
+// Échange le code reçu après l'autorisation contre des jetons d'accès.
+const exchangeCode =(code) =>
   tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUri() })
 
+// Obtient un nouveau jeton d'accès (de courte durée) à partir du refresh token.
 async function refreshAccessToken(refreshToken) {
   const body = await tokenRequest({ refresh_token: refreshToken, grant_type: 'refresh_token' })
   return body.access_token
@@ -76,14 +82,17 @@ async function getProfileEmail(accessToken) {
   return profile.emailAddress
 }
 
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+// Gmail renvoie les aperçus avec des entités HTML (&amp;…) : on les décode.
+const ENTITIES ={ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
 const decodeEntities = (text = '') => text.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e])
 
+// Extrait le nom lisible de « Nom <email> » (ou l'email si pas de nom).
 function senderName(from = '') {
   const match = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/)
   return (match ? match[1].trim() || match[2] : from).trim() || 'Expéditeur inconnu'
 }
 
+// Convertit un mail Gmail brut en objet simple pour le front.
 function toMessage(raw) {
   const header = (name) =>
     raw.payload?.headers?.find((item) => item.name.toLowerCase() === name)?.value
@@ -97,6 +106,7 @@ function toMessage(raw) {
   }
 }
 
+// Récupère les derniers mails de la boîte de réception (liste, puis détail de chacun).
 async function listInbox(accessToken, maxResults = 10) {
   const list = await request(
     `${API_URL}/messages?${new URLSearchParams({ maxResults, labelIds: 'INBOX' })}`,
@@ -113,6 +123,7 @@ async function listInbox(accessToken, maxResults = 10) {
   return details.map(toMessage)
 }
 
+// Révoque l'accès chez Google (déconnexion de Gmail) ; les erreurs sont ignorées.
 async function revoke(token) {
   await fetch(`${REVOKE_URL}?${new URLSearchParams({ token })}`, { method: 'POST' }).catch(() => {})
 }

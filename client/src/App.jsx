@@ -20,6 +20,7 @@ import './App.css'
 import './kanban.css'
 import './management.css'
 
+// Écran affiché pendant la vérification de la session.
 function LoadingScreen() {
   return (
     <main className="auth-screen">
@@ -28,6 +29,7 @@ function LoadingScreen() {
   )
 }
 
+// Composant principal : gère la connexion, charge les données et définit les pages (routes).
 function AppContent() {
   const { notify } = useToast()
   const [user, setUser] = useState(null)
@@ -48,6 +50,7 @@ function AppContent() {
     deleteTask,
   } = useWorkspaceData({ notify })
 
+  // Au démarrage : demande au serveur si l'utilisateur est déjà connecté, puis charge ses données.
   useEffect(() => {
     let active = true
     api('/auth/me')
@@ -67,21 +70,25 @@ function AppContent() {
     }
   }, [refreshWorkspace])
 
+  // Connexion ou inscription selon `mode`.
   const signIn = async (credentials, mode) => {
     const result = await api(`/auth/${mode}`, { method: 'POST', body: JSON.stringify(credentials) })
     setUser(result.user)
     await refreshWorkspace()
   }
 
+  // Déconnexion : ferme la session et vide les données.
   const signOut = async () => {
     await api('/auth/logout', { method: 'POST' })
     setUser(null)
     clearWorkspace()
   }
 
+  // Pas prêt → chargement ; pas connecté → page de connexion.
   if (!ready) return <LoadingScreen />
   if (!user) return <AuthPage onSubmit={signIn} />
 
+  // Réglages enregistrés dans le navigateur (ex. page d'accueil par défaut).
   const settings = {
     language: 'fr',
     timezone: 'Europe/Paris',
@@ -172,6 +179,7 @@ function AppContent() {
   )
 }
 
+// Racine : fournit les notifications (toasts) à toute l'application.
 export default function App() {
   return (
     <ToastProvider>

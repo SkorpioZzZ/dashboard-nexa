@@ -16,6 +16,7 @@ export function useMail() {
     error: '',
   })
 
+  // Récupère le statut Gmail puis, si connecté, les messages.
   const load = useCallback(async () => {
     try {
       const status = await api('/mail/status')
@@ -50,6 +51,7 @@ export function useMail() {
     }
   }, [])
 
+  // Charge au premier affichage (sans mettre à jour si le composant a disparu).
   useEffect(() => {
     let cancelled = false
     load().then((next) => {
@@ -60,6 +62,7 @@ export function useMail() {
     }
   }, [load])
 
+  // Déconnecte Gmail côté serveur puis vide l'état local.
   const disconnect = async () => {
     try {
       await api('/mail', { method: 'DELETE' })

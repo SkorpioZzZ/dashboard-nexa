@@ -8,6 +8,7 @@ const { initializeDatabase, pool } = require('./db')
 const { secret } = require('./middleware/auth')
 
 const app = express()
+// Proxys de confiance (ex. Nginx) : permet de lire la vraie IP du client.
 const trustedProxies = (process.env.TRUSTED_PROXIES || '')
   .split(',')
   .map((proxy) => proxy.trim())
@@ -15,6 +16,7 @@ const trustedProxies = (process.env.TRUSTED_PROXIES || '')
 
 if (trustedProxies.length) app.set('trust proxy', trustedProxies)
 
+// Sécurité : en-têtes HTTP protecteurs et CORS limité au front autorisé.
 app.use(helmet())
 const isProduction = process.env.NODE_ENV === 'production'
 const allowedOrigins = [process.env.CLIENT_URL || 'http://localhost:5173']
@@ -24,7 +26,8 @@ app.use(cors({ origin: allowedOrigins, credentials: true }))
 app.use(express.json({ limit: '100kb' }))
 if (process.env.NODE_ENV !== 'test') app.use(morgan(isProduction ? 'combined' : 'dev'))
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
+// Routes de l'API.
+app.get('/api/health',(req, res) => res.json({ status: 'ok' }))
 app.use('/api/auth', require('./routes/auth'))
 app.use('/api/team', require('./routes/team'))
 app.use('/api/projects', require('./routes/projects'))
@@ -32,6 +35,7 @@ app.use('/api/activity', require('./routes/activity'))
 app.use('/api/mail', require('./routes/mail'))
 app.use('/api/tasks', require('./routes/tasks'))
 
+// Sert le front compilé ; toute URL hors /api renvoie index.html (routage côté React).
 const clientDist = path.join(__dirname, '../../client/dist')
 
 app.use(express.static(clientDist))
@@ -42,6 +46,7 @@ app.get(/^(?!\/api(?:\/|$)).*/, (req, res, next) => {
   })
 })
 
+// Gestion centrale des erreurs : on ne révèle jamais les détails au client.
 app.use((error, req, res, next) => {
   console.error(error)
   if (error.code === '23503')
@@ -49,6 +54,7 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: 'Une erreur serveur est survenue.' })
 })
 
+// Démarrage : vérifie la config, migre la base, puis lance le serveur (pas lancé pendant les tests).
 if (require.main === module) {
   if (!process.env.DATABASE_URL || !secret || secret.length < 32) {
     console.error('Configurez DATABASE_URL et un SESSION_SECRET d’au moins 32 caractères.')

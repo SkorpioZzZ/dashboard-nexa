@@ -9,6 +9,7 @@ const { requireAuth } = require('../middleware/auth')
 
 const router = express.Router()
 
+// Données acceptées pour créer / modifier une tâche (validées avec Zod).
 const taskInput = z.object({
   title: z.string().trim().min(1).max(300),
   projectId: z.string().min(1).max(100),
@@ -29,6 +30,7 @@ const taskPatchInput = z.object({
   color: z.string().max(32).optional(),
 })
 
+// Liste les tâches des projets auxquels l'utilisateur a accès.
 router.get(
   '/',
   requireAuth,
@@ -41,6 +43,7 @@ router.get(
     res.json(rows)
   })
 )
+// Crée une tâche (droit « créer des tâches » requis sur le projet).
 router.post(
   '/',
   requireAuth,
@@ -88,6 +91,7 @@ router.post(
     res.status(201).json(created)
   })
 )
+// Modifie une tâche ; seuls les champs envoyés sont changés.
 router.patch(
   '/:id',
   requireAuth,
@@ -172,6 +176,7 @@ router.patch(
     res.json(updated)
   })
 )
+// Supprime une tâche (droit « supprimer des tâches » requis).
 router.delete(
   '/:id',
   requireAuth,

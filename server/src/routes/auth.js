@@ -16,6 +16,7 @@ const {
 
 const router = express.Router()
 
+// Limites anti-abus : nombre de tentatives autorisées par IP (ou par utilisateur) et par période.
 const loginRateLimit = createRateLimiter({
   pool,
   secret,
@@ -49,10 +50,12 @@ const accountDeletionRateLimit = createRateLimiter({
   getIdentifier: (req) => `${req.userId}:${req.ip}`,
 })
 
+// Format attendu pour l'email et le mot de passe.
 const credentials = z.object({
   email: z.string().email().max(254),
   password: z.string().min(8).max(128),
 })
+// Inscription : crée le compte et ouvre la session.
 router.post(
   '/register',
   registrationRateLimit,
@@ -103,6 +106,7 @@ router.post(
     }
   })
 )
+// Connexion : vérifie email + mot de passe et ouvre la session.
 router.post(
   '/login',
   loginRateLimit,
@@ -130,6 +134,7 @@ router.post(
     })
   })
 )
+// Changement de mot de passe (invalide les autres sessions).
 router.post(
   '/change-password',
   requireAuth,
@@ -163,6 +168,7 @@ router.post(
     res.json({ message: 'Mot de passe modifié avec succès.' })
   })
 )
+// Champs modifiables du profil.
 const profileInput = z.object({
   firstName: z.string().trim().min(1).max(80),
   lastName: z.string().trim().min(1).max(80),
@@ -173,6 +179,7 @@ const profileInput = z.object({
     .max(30)
     .regex(/^[a-zA-Z0-9_.-]+$/),
 })
+// Met à jour le profil de l'utilisateur connecté.
 router.patch(
   '/profile',
   requireAuth,
@@ -197,6 +204,7 @@ router.patch(
     }
   })
 )
+// Supprime définitivement le compte de l'utilisateur connecté.
 router.delete(
   '/account',
   requireAuth,
@@ -221,6 +229,7 @@ router.delete(
     res.status(204).end()
   })
 )
+// Déconnexion : supprime le cookie de session.
 router.post(
   '/logout',
   asyncRoute(async (req, res) => {
@@ -235,6 +244,7 @@ router.post(
     res.status(204).end()
   })
 )
+// Renvoie l'utilisateur connecté (sert au front pour savoir s'il est authentifié).
 router.get(
   '/me',
   requireAuth,

@@ -7,9 +7,11 @@ const gmail = require('../lib/gmail')
 const { decrypt, encrypt } = require('../lib/secretBox')
 const { requireAuth, secret, sign, verify } = require('../middleware/auth')
 
+// Connexion Gmail : OAuth avec Google, puis lecture des derniers mails.
 const router = express.Router()
 const STATE_MINUTES = 10
 
+// Limite le nombre de lectures de mails par utilisateur.
 const messagesRateLimit = createRateLimiter({
   pool,
   secret,
@@ -19,9 +21,11 @@ const messagesRateLimit = createRateLimiter({
   getIdentifier: (req) => req.userId,
 })
 
+// URL de la page Mail du front, avec le résultat de la connexion.
 const emailPageUrl = (outcome) =>
   `${process.env.CLIENT_URL || 'http://localhost:5173'}/email?mail=${outcome}`
 
+// Indique si Gmail est configuré / connecté pour l'utilisateur.
 router.get(
   '/status',
   requireAuth,
@@ -37,6 +41,7 @@ router.get(
   })
 )
 
+// Démarre la connexion : redirige vers Google.
 router.get('/connect', requireAuth, (req, res) => {
   if (!gmail.isConfigured()) {
     return res.status(503).json({ error: 'La connexion Gmail n’est pas configurée.' })
@@ -53,6 +58,7 @@ router.get('/connect', requireAuth, (req, res) => {
 
 // Google redirige ici : l'identité de l'utilisateur vient du paramètre `state` signé par le serveur
 // (le cookie de session peut manquer si l'API et l'interface sont sur des hôtes différents).
+// Retour de Google : vérifie le `state`, enregistre le jeton (chiffré), puis redirige vers le front.
 router.get(
   '/callback',
   asyncRoute(async (req, res) => {
@@ -88,6 +94,7 @@ router.get(
   })
 )
 
+// Renvoie les derniers mails de la boîte de réception.
 router.get(
   '/messages',
   requireAuth,
@@ -122,6 +129,7 @@ router.get(
   })
 )
 
+// Déconnecte Gmail : révoque et supprime le jeton.
 router.delete(
   '/',
   requireAuth,

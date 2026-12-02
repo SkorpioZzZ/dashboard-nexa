@@ -14,6 +14,7 @@ import { developmentApps, recentEmails } from '../data/initialData.js'
 import { useMail } from '../hooks/useMail.js'
 import { getProjectsWithProgress } from '../lib/projects.js'
 
+// Tableau de bord (ou page « Activité » avec `showAllActivity`) : statistiques, projets en cours, activité.
 export function DashboardPage({
   projects,
   tasks,
@@ -27,9 +28,11 @@ export function DashboardPage({
 }) {
   const mail = useMail()
   const [isProjectModalOpen, setProjectModalOpen] = useState(false)
+  // Projets avec avancement, et compteurs pour les cartes de statistiques.
   const calculatedProjects = getProjectsWithProgress(projects, tasks)
   const completedProjects = calculatedProjects.filter((project) => project.status === 'Terminé')
   const completedTasks = tasks.filter((task) => task.status === 'Terminé').length
+  // Nom affiché dans l'accueil, avec plusieurs solutions de repli.
   const displayName =
     user?.name?.trim() ||
     [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
@@ -37,6 +40,7 @@ export function DashboardPage({
     user?.email?.split('@')[0] ||
     ''
 
+  // Ferme la fenêtre « Nouveau projet » avec la touche Échap.
   useEffect(() => {
     if (!isProjectModalOpen) return undefined
     const closeOnEscape = (event) => {

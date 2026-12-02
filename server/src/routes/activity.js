@@ -6,6 +6,7 @@ const { requireAuth } = require('../middleware/auth')
 
 const router = express.Router()
 
+// Pagination : 30 éléments par défaut, 100 au maximum.
 const DEFAULT_LIMIT = 30
 const MAX_LIMIT = 100
 const pagination = z.object({
@@ -16,6 +17,7 @@ const pagination = z.object({
     .optional(),
 })
 
+// Renvoie le journal d'activité récent (créations, modifications, etc.).
 router.get(
   '/',
   requireAuth,

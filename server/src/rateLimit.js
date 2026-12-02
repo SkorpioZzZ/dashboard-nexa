@@ -1,7 +1,11 @@
 const crypto = require('node:crypto')
 
+// Limiteur de requêtes stocké en base : compte les appels par clé et par fenêtre de temps.
+
+// Supprime les compteurs expirés.
 const cleanupSql = 'DELETE FROM rate_limit_buckets WHERE expires_at <= statement_timestamp()'
 
+// Ajoute 1 au compteur de la fenêtre courante (ou le remet à 1 si la fenêtre a changé).
 const consumeSql = `
   WITH current_window AS (
     SELECT floor(extract(epoch FROM statement_timestamp()) / $2::numeric)::bigint AS window_id
@@ -27,6 +31,7 @@ const consumeSql = `
     GREATEST(1, CEIL(EXTRACT(EPOCH FROM expires_at - statement_timestamp())))::integer AS retry_after
 `
 
+// Crée un middleware Express qui bloque (429) au-delà de `maxRequests` par `windowSeconds`.
 function createRateLimiter({
   pool,
   secret,
@@ -39,6 +44,7 @@ function createRateLimiter({
   let nextCleanupAt = 0
   let cleanupInProgress
 
+  // Nettoyage périodique des compteurs expirés (au plus un à la fois).
   async function cleanExpiredBuckets() {
     if (Date.now() < nextCleanupAt) return
     if (!cleanupInProgress) {
@@ -62,6 +68,7 @@ function createRateLimiter({
       }
 
       await cleanExpiredBuckets()
+      // La clé est hachée pour ne pas stocker l'identifiant (IP, email…) en clair.
       const bucketKey = crypto
         .createHmac('sha256', secret)
         .update(`${operation}\0${identifier}`)

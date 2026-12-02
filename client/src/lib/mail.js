@@ -1,5 +1,7 @@
+// Couleurs des pastilles d'initiales, utilisées à tour de rôle.
 const COLORS = ['orange', 'blue', 'green', 'lilac']
 
+// Initiales (2 max) d'un nom d'expéditeur.
 const initialsOf = (name) =>
   name
     .replace(/[<>"]/g, '')
@@ -10,6 +12,7 @@ const initialsOf = (name) =>
     .join('')
     .toUpperCase() || '?'
 
+// Heure si le mail est d'aujourd'hui, « Hier », sinon la date courte.
 function timeLabel(isoDate, now = new Date()) {
   const date = new Date(isoDate)
   const dayStart = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate())

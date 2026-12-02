@@ -3,6 +3,7 @@ import { Header, ProgressBar } from '../components/shared.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { displayDate, getProjectsWithProgress } from '../lib/projects.js'
 
+// Page « Projets » : formulaire de création et cartes cliquables avec avancement.
 export function ProjectsPage({ projects, tasks, onCreate }) {
   return (
     <>

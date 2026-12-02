@@ -3,12 +3,14 @@ import { Header } from '../components/shared.jsx'
 import { api } from '../lib/api.js'
 import { readSaved } from '../lib/storage.js'
 
+// Page « Paramètres » : préférences (enregistrées dans le navigateur), profil, mot de passe et suppression du compte.
 export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
   const [settings, setSettings] = useState(() =>
     readSaved('nexa-settings', { general: {}, preferences: {} })
   )
   const [message, setMessage] = useState('')
   const [passwordMessage, setPasswordMessage] = useState('')
+  // Enregistre les préférences dans le navigateur.
   function save(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -26,6 +28,7 @@ export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
     setSettings(next)
     setMessage('Préférences enregistrées.')
   }
+  // Met à jour le profil.
   async function updateProfile(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -44,6 +47,7 @@ export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
       setMessage(error.message)
     }
   }
+  // Change le mot de passe.
   async function updatePassword(event) {
     event.preventDefault()
     const form = event.currentTarget

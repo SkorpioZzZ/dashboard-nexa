@@ -1,5 +1,6 @@
 import { readSaved } from './storage.js'
 
+// Réglages généraux (langue, fuseau, format de date…) : valeurs par défaut + ceux enregistrés.
 export const getGeneralSettings = () => ({
   language: 'fr',
   timezone: 'Europe/Paris',
@@ -9,6 +10,7 @@ export const getGeneralSettings = () => ({
   ...readSaved('nexa-settings', {}).general,
 })
 
+// Date du jour décalée de `days` jours, au format AAAA-MM-JJ, dans le fuseau choisi.
 export const dateOffset = (days) => {
   const now = new Date()
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -25,6 +27,7 @@ export const dateOffset = (days) => {
   return date.toISOString().slice(0, 10)
 }
 
+// Affiche une date lisible (ou « Sans échéance »).
 export const displayDate = (date) =>
   date
     ? new Intl.DateTimeFormat(
@@ -35,6 +38,7 @@ export const displayDate = (date) =>
       ).format(new Date(`${date}T00:00:00Z`))
     : 'Sans échéance'
 
+// Avancement d'un projet en % : moyenne de l'avancement de ses tâches selon leur statut.
 export function getProjectProgress(projectId, tasks) {
   const projectTasks = tasks.filter((task) => task.projectId === projectId)
   if (!projectTasks.length) return 0
@@ -45,6 +49,7 @@ export function getProjectProgress(projectId, tasks) {
   )
 }
 
+// Un projet est « Terminé » seulement si toutes ses tâches le sont.
 export function getProjectStatus(projectId, tasks) {
   const projectTasks = tasks.filter((task) => task.projectId === projectId)
   return projectTasks.length > 0 && projectTasks.every((task) => task.status === 'Terminé')
@@ -52,6 +57,7 @@ export function getProjectStatus(projectId, tasks) {
     : 'En cours'
 }
 
+// Ajoute l'avancement et le statut à chaque projet.
 export const getProjectsWithProgress = (projects, tasks) =>
   projects.map((project) => ({
     ...project,

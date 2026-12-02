@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { ToastContext } from './toastContext.js'
 import './toasts.css'
 
+// Notifications temporaires (toasts) : durée d'affichage avant disparition.
 const TOAST_DURATION_MS = 6000
 
+// Fournit `notify(message, type)` à toute l'app (4 notifications visibles au maximum).
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const nextId = useRef(0)

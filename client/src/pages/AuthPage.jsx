@@ -1,10 +1,12 @@
 import { useState } from 'react'
 
+// Page de connexion / création de compte (même formulaire, deux modes).
 export function AuthPage({ onSubmit }) {
   const [mode, setMode] = useState('login')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // Envoie le formulaire ; les erreurs du serveur sont affichées sous les champs.
   async function handleSubmit(event) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
