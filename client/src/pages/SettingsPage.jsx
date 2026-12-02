@@ -2,13 +2,33 @@ import { useState } from 'react'
 import { Header } from '../components/shared.jsx'
 import { api } from '../lib/api.js'
 import { readSaved } from '../lib/storage.js'
+import { colorThemes } from '../lib/colors.js'
 
-export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
+export function SettingsPage({
+  user,
+  onUserUpdated,
+  onAccountDeleted,
+  onThemeChange,
+  demo = false,
+}) {
   const [settings, setSettings] = useState(() =>
     readSaved('nexa-settings', { general: {}, preferences: {} })
   )
   const [message, setMessage] = useState('')
   const [passwordMessage, setPasswordMessage] = useState('')
+  function chooseTheme(theme) {
+    const next = {
+      ...settings,
+      preferences: {
+        ...settings.preferences,
+        theme,
+      },
+    }
+    localStorage.setItem('nexa-settings', JSON.stringify(next))
+    setSettings(next)
+    onThemeChange?.(theme)
+    setMessage('Thème appliqué.')
+  }
   function save(event) {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
@@ -21,9 +41,14 @@ export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
         weekStart: data.get('weekStart'),
         defaultPage: data.get('defaultPage'),
       },
+      preferences: {
+        ...settings.preferences,
+        theme: data.get('theme'),
+      },
     }
     localStorage.setItem('nexa-settings', JSON.stringify(next))
     setSettings(next)
+    onThemeChange?.(next.preferences.theme)
     setMessage('Préférences enregistrées.')
   }
   async function updateProfile(event) {
@@ -70,9 +95,39 @@ export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
     <>
       <Header eyebrow="ESPACE DE TRAVAIL" title="Paramètres" />
       <main className="page-content settings-page">
+        {demo && (
+          <p className="demo-inline-note">
+            Les préférences sont conservées dans ce navigateur. La gestion du compte nécessite une
+            session connectée.
+          </p>
+        )}
         <section className="panel">
           <h2>Préférences</h2>
           <form className="shortcut-form" onSubmit={save}>
+            <fieldset className="theme-picker">
+              <legend>Ambiance de l’espace</legend>
+              <p>Choisissez une palette de couleurs pour toute l’application.</p>
+              <div className="theme-options">
+                {colorThemes.map((theme) => (
+                  <label className={`theme-option theme-${theme.value}`} key={theme.value}>
+                    <input
+                      type="radio"
+                      name="theme"
+                      value={theme.value}
+                      checked={
+                        (settings.preferences?.theme || 'violet') === theme.value
+                      }
+                      onChange={(event) => chooseTheme(event.target.value)}
+                    />
+                    <span className="theme-swatch" aria-hidden="true" />
+                    <span>
+                      <strong>{theme.label}</strong>
+                      <small>{theme.description}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label>
               Fuseau horaire
               <input name="timezone" defaultValue={settings.general?.timezone || 'Europe/Paris'} />
@@ -99,74 +154,83 @@ export function SettingsPage({ user, onUserUpdated, onAccountDeleted }) {
             <button className="primary-button">Enregistrer</button>
           </form>
         </section>
-        <section className="panel">
-          <h2>Profil</h2>
-          <form className="shortcut-form" onSubmit={updateProfile}>
-            <label>
-              Prénom
-              <input
-                name="firstName"
-                defaultValue={user.firstName || user.name.split(' ')[0]}
-                required
-              />
-            </label>
-            <label>
-              Nom
-              <input
-                name="lastName"
-                defaultValue={user.lastName || user.name.split(' ').slice(1).join(' ')}
-                required
-              />
-            </label>
-            <label>
-              Nom d’utilisateur
-              <input name="username" defaultValue={user.username || ''} required />
-            </label>
-            <button className="primary-button">Mettre à jour</button>
-          </form>
-        </section>
+        {!demo && (
+          <section className="panel">
+            <h2>Profil</h2>
+            <form className="shortcut-form" onSubmit={updateProfile}>
+              <label>
+                Prénom
+                <input
+                  name="firstName"
+                  defaultValue={user.firstName || user.name.split(' ')[0]}
+                  required
+                />
+              </label>
+              <label>
+                Nom
+                <input
+                  name="lastName"
+                  defaultValue={user.lastName || user.name.split(' ').slice(1).join(' ')}
+                  required
+                />
+              </label>
+              <label>
+                Nom d’utilisateur
+                <input name="username" defaultValue={user.username || ''} required />
+              </label>
+              <button className="primary-button">Mettre à jour</button>
+            </form>
+          </section>
+        )}
         {message && <p role="status">{message}</p>}
-        <section className="panel">
-          <h2>Mot de passe</h2>
-          <form className="shortcut-form" onSubmit={updatePassword}>
-            <label>
-              Mot de passe actuel
-              <input name="currentPassword" type="password" required />
-            </label>
-            <label>
-              Nouveau mot de passe
-              <input name="newPassword" type="password" minLength="8" required />
-            </label>
-            <label>
-              Confirmer le mot de passe
-              <input name="confirmPassword" type="password" minLength="8" required />
-            </label>
-            <button className="primary-button">Changer le mot de passe</button>
-          </form>
-          {passwordMessage && <p role="status">{passwordMessage}</p>}
-        </section>
-        <section className="panel">
-          <h2>Zone sensible</h2>
-          <p>La suppression de votre compte efface vos projets et tâches associés.</p>
-          <button
-            className="danger-button"
-            onClick={async () => {
-              const password = window.prompt(
-                'Saisissez votre mot de passe pour supprimer le compte.'
-              )
-              if (!password || !window.confirm('Confirmer la suppression définitive du compte ?'))
-                return
-              try {
-                await api('/auth/account', { method: 'DELETE', body: JSON.stringify({ password }) })
-                onAccountDeleted()
-              } catch (error) {
-                setMessage(error.message)
-              }
-            }}
-          >
-            Supprimer mon compte
-          </button>
-        </section>
+        {!demo && (
+          <section className="panel">
+            <h2>Mot de passe</h2>
+            <form className="shortcut-form" onSubmit={updatePassword}>
+              <label>
+                Mot de passe actuel
+                <input name="currentPassword" type="password" required />
+              </label>
+              <label>
+                Nouveau mot de passe
+                <input name="newPassword" type="password" minLength="8" required />
+              </label>
+              <label>
+                Confirmer le mot de passe
+                <input name="confirmPassword" type="password" minLength="8" required />
+              </label>
+              <button className="primary-button">Changer le mot de passe</button>
+            </form>
+            {passwordMessage && <p role="status">{passwordMessage}</p>}
+          </section>
+        )}
+        {!demo && (
+          <section className="panel">
+            <h2>Zone sensible</h2>
+            <p>La suppression de votre compte efface vos projets et tâches associés.</p>
+            <button
+              className="danger-button"
+              onClick={async () => {
+                const password = window.prompt(
+                  'Saisissez votre mot de passe pour supprimer le compte.'
+                )
+                if (!password || !window.confirm('Confirmer la suppression définitive du compte ?'))
+                  return
+                try {
+                  await api('/auth/account', {
+                    method: 'DELETE',
+                    body: JSON.stringify({ password }),
+                  })
+                  onAccountDeleted()
+                } catch (error) {
+                  setMessage(error.message)
+                }
+              }}
+            >
+              Supprimer mon compte
+            </button>
+          </section>
+        )}
       </main>
     </>
   )

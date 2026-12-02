@@ -49,6 +49,50 @@
   border-radius: 10px;
   padding: 12px;
 }
+.kanban-column:nth-child(4n + 1) {
+  background: #f3efff;
+  border-color: #e6ddff;
+}
+.kanban-column:nth-child(4n + 2) {
+  background: #edf7ff;
+  border-color: #dceeff;
+}
+.kanban-column:nth-child(4n + 3) {
+  background: #fff4e9;
+  border-color: #ffead5;
+}
+.kanban-column:nth-child(4n) {
+  background: #ecf8f2;
+  border-color: #d9f0e4;
+}
+.kanban-column:nth-child(4n + 1) .kanban-column-header h2 {
+  color: #6946cf;
+}
+.kanban-column:nth-child(4n + 1) .kanban-column-header span {
+  background: #e6dcff;
+  color: #6744c7;
+}
+.kanban-column:nth-child(4n + 2) .kanban-column-header h2 {
+  color: #287ab9;
+}
+.kanban-column:nth-child(4n + 2) .kanban-column-header span {
+  background: #d8edff;
+  color: #287ab9;
+}
+.kanban-column:nth-child(4n + 3) .kanban-column-header h2 {
+  color: #bd682f;
+}
+.kanban-column:nth-child(4n + 3) .kanban-column-header span {
+  background: #ffe4c9;
+  color: #bd682f;
+}
+.kanban-column:nth-child(4n) .kanban-column-header h2 {
+  color: #20815d;
+}
+.kanban-column:nth-child(4n) .kanban-column-header span {
+  background: #d5f1e2;
+  color: #20815d;
+}
 .kanban-column.drop-ready {
   border-color: #c5bfff;
 }
@@ -305,6 +349,30 @@
 .calendar-event.project {
   background: #e8f8f0;
   color: #27966b;
+}
+.calendar-event.calendar-event-purple {
+  background: #f0ebff;
+  color: #6946cf;
+}
+.calendar-event.calendar-event-blue {
+  background: #e9f5ff;
+  color: #287ab9;
+}
+.calendar-event.calendar-event-green {
+  background: #e7f8f1;
+  color: #20815d;
+}
+.calendar-event.calendar-event-orange {
+  background: #fff0e6;
+  color: #bd682f;
+}
+.calendar-event.calendar-event-pink {
+  background: #fff0f5;
+  color: #bd3f70;
+}
+.calendar-event.calendar-event-teal {
+  background: #e5f7f7;
+  color: #11777c;
 }
 .calendar-legend {
   display: flex;

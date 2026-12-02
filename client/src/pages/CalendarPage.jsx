@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Header } from '../components/shared.jsx'
+import { getProjectColor } from '../lib/colors.js'
 
 export function CalendarPage({ projects, tasks }) {
   const [month, setMonth] = useState(
@@ -9,9 +10,18 @@ export function CalendarPage({ projects, tasks }) {
   const index = month.getMonth()
   const offset = (new Date(year, index, 1).getDay() + 6) % 7
   const days = new Date(year, index + 1, 0).getDate()
+  const projectColors = new Map(projects.map((project) => [project.id, project.color]))
   const events = [
-    ...tasks.map((task) => ({ due: task.due, title: task.title })),
-    ...projects.map((project) => ({ due: project.due, title: project.name })),
+    ...tasks.map((task) => ({
+      due: task.due,
+      title: task.title,
+      color: getProjectColor(projectColors.get(task.projectId)),
+    })),
+    ...projects.map((project) => ({
+      due: project.due,
+      title: project.name,
+      color: getProjectColor(project.color),
+    })),
   ]
   return (
     <>
@@ -53,7 +63,7 @@ export function CalendarPage({ projects, tasks }) {
                     .filter((event) => event.due === date)
                     .map((event, eventIndex) => (
                       <div
-                        className="calendar-event task"
+                        className={`calendar-event task calendar-event-${event.color}`}
                         title={event.title}
                         key={`${date}-${eventIndex}`}
                       >

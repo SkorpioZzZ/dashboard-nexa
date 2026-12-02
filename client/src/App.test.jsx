@@ -74,6 +74,16 @@ describe('session integration in App', () => {
     expect(api.mock.calls).toEqual([['/auth/me'], ['/projects'], ['/tasks'], ['/activity']])
   })
 
+  it('restores the saved color theme when loading the workspace', async () => {
+    localStorage.setItem('nexa-settings', JSON.stringify({ preferences: { theme: 'forest' } }))
+    queueWorkspace()
+    render(<App />)
+
+    expect(await screen.findByText(/Dashboard\|projects=Projet Nexa/)).toBeInTheDocument()
+    expect(document.documentElement).toHaveAttribute('data-theme', 'forest')
+    localStorage.clear()
+  })
+
   it('shows the authentication screen when the session is absent or refused', async () => {
     api.mockRejectedValueOnce(new Error('Connectez-vous pour continuer.'))
     render(<App />)
@@ -99,6 +109,22 @@ describe('session integration in App', () => {
       '/activity',
     ])
     expect(window.alert).not.toHaveBeenCalled()
+  })
+
+  it('opens the local demo without signing in or calling workspace APIs', async () => {
+    api.mockRejectedValueOnce(new Error('Session absente'))
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Bienvenue sur Nexa' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explorer la démo' }))
+
+    expect(await screen.findByText(/Dashboard\|projects=Refonte du site web/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Quitter la démo' })).toBeInTheDocument()
+    expect(api.mock.calls).toEqual([['/auth/me']])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter la démo' }))
+    expect(await screen.findByRole('heading', { name: 'Bienvenue sur Nexa' })).toBeInTheDocument()
+    expect(api.mock.calls).toEqual([['/auth/me']])
   })
 
   it('logs in and loads the workspace after an absent session', async () => {
@@ -139,6 +165,47 @@ describe('session integration in App', () => {
     expect(api.mock.calls.at(-1)).toEqual([
       '/auth/login',
       { method: 'POST', body: JSON.stringify({ email: user.email, password: 'password123' }) },
+    ])
+  })
+
+  it('explains when registration is unavailable and allows another attempt', async () => {
+    api.mockRejectedValueOnce(new Error('Session absente'))
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Bienvenue sur Nexa' })
+    fireEvent.click(screen.getByRole('button', { name: 'Nouveau sur Nexa ? Créer un compte' }))
+    api.mockRejectedValueOnce(
+      new Error('La base de données est temporairement indisponible. Vérifiez PostgreSQL puis réessayez.')
+    )
+
+    fireEvent.change(screen.getByLabelText('Prénom'), { target: { value: 'Ousmane' } })
+    fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Kane' } })
+    fireEvent.change(screen.getByLabelText('Nom d’utilisateur'), {
+      target: { value: 'ousmane312173' },
+    })
+    fireEvent.change(screen.getByLabelText('Adresse e-mail'), {
+      target: { value: 'ousmane@example.test' },
+    })
+    fireEvent.change(screen.getByLabelText('Mot de passe'), {
+      target: { value: 'password123' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Vérifiez PostgreSQL puis réessayez'
+    )
+    expect(screen.getByRole('button', { name: 'Créer mon compte' })).toBeEnabled()
+    expect(api.mock.calls.at(-1)).toEqual([
+      '/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          firstName: 'Ousmane',
+          lastName: 'Kane',
+          username: 'ousmane312173',
+          email: 'ousmane@example.test',
+          password: 'password123',
+        }),
+      },
     ])
   })
 

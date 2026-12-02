@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './lib/api.js'
 import { readSaved } from './lib/storage.js'
+import { colorThemes } from './lib/colors.js'
 import { useWorkspaceData } from './hooks/useWorkspaceData.js'
+import { demoUser } from './data/demoWorkspace.js'
 import { Sidebar } from './components/shared.jsx'
 import { AuthPage } from './pages/AuthPage.jsx'
 import { CalendarPage } from './pages/CalendarPage.jsx'
@@ -10,6 +12,7 @@ import { DashboardPage } from './pages/DashboardPage.jsx'
 import { EmailPage } from './pages/EmailPage.jsx'
 import { ProjectPage } from './pages/ProjectPage.jsx'
 import { ProjectsPage } from './pages/ProjectsPage.jsx'
+import { QuizPage } from './pages/QuizPage.jsx'
 import { SettingsPage } from './pages/SettingsPage.jsx'
 import { ShortcutsPage } from './pages/ShortcutsPage.jsx'
 import { TasksPage } from './pages/TasksPage.jsx'
@@ -17,6 +20,7 @@ import { TeamPage } from './pages/TeamPage.jsx'
 import './App.css'
 import './kanban.css'
 import './management.css'
+import './quizzes.css'
 
 function LoadingScreen() {
   return (
@@ -29,19 +33,29 @@ function LoadingScreen() {
 export default function App() {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const [isDemo, setIsDemo] = useState(false)
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = readSaved('nexa-settings', {}).preferences?.theme
+    return colorThemes.some((option) => option.value === savedTheme) ? savedTheme : 'violet'
+  })
   const {
     projects,
     tasks,
     activity,
     refreshWorkspace,
     clearWorkspace,
+    startDemoWorkspace,
     createProject,
     updateProject,
     deleteProject,
     createTask,
     updateTask,
     deleteTask,
-  } = useWorkspaceData()
+  } = useWorkspaceData({ demo: isDemo })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   useEffect(() => {
     let active = true
@@ -69,13 +83,24 @@ export default function App() {
   }
 
   const signOut = async () => {
-    await api('/auth/logout', { method: 'POST' })
+    if (!isDemo) await api('/auth/logout', { method: 'POST' })
     setUser(null)
+    setIsDemo(false)
     clearWorkspace()
   }
 
   if (!ready) return <LoadingScreen />
-  if (!user) return <AuthPage onSubmit={signIn} />
+  if (!user)
+    return (
+      <AuthPage
+        onSubmit={signIn}
+        onDemo={() => {
+          startDemoWorkspace()
+          setIsDemo(true)
+          setUser(demoUser)
+        }}
+      />
+    )
 
   const settings = {
     language: 'fr',
@@ -91,9 +116,24 @@ export default function App() {
       <div className="app-shell">
         <Sidebar
           user={user}
+          isDemo={isDemo}
           onLogout={() => signOut().catch((error) => window.alert(error.message))}
         />
         <div className="main-area">
+          {isDemo && (
+            <aside className="demo-session-banner">
+              <span>
+                <strong>Mode démo</strong>
+                <span>
+                  {' '}
+                  Espace fictif · les modifications aux projets et tâches ne sont pas enregistrées.
+                </span>
+              </span>
+              <button type="button" className="text-link" onClick={() => signOut()}>
+                Quitter la démo
+              </button>
+            </aside>
+          )}
           <Routes>
             <Route
               path="/"
@@ -104,6 +144,7 @@ export default function App() {
                     tasks={tasks}
                     activity={activity}
                     user={user}
+                    isDemo={isDemo}
                     onCreateProject={createProject}
                     onDeleteProject={deleteProject}
                   />
@@ -122,6 +163,7 @@ export default function App() {
                 <ProjectPage
                   projects={projects}
                   tasks={tasks}
+                  isDemo={isDemo}
                   onCreateTask={createTask}
                   onUpdateTask={updateTask}
                   onDeleteTask={deleteTask}
@@ -144,6 +186,7 @@ export default function App() {
               }
             />
             <Route path="/equipe" element={<TeamPage />} />
+            <Route path="/quiz" element={<QuizPage user={user} demo={isDemo} />} />
             <Route
               path="/calendrier"
               element={<CalendarPage projects={projects} tasks={tasks} />}
@@ -155,6 +198,8 @@ export default function App() {
               element={
                 <SettingsPage
                   user={user}
+                  demo={isDemo}
+                  onThemeChange={setTheme}
                   onUserUpdated={setUser}
                   onAccountDeleted={() => setUser(null)}
                 />

@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { displayDate } from '../lib/projects.js'
+import { getProjectColor } from '../lib/colors.js'
 import { navItems } from '../data/initialData.js'
 
 const glyphs = {
@@ -32,6 +33,7 @@ const sidebarIconPaths = {
   mail: ['M4 5h16v14H4z', 'm4 7 8 6 8-6'],
   external: ['M14 5h5v5', 'M19 5l-8 8', 'M19 13v6H5V5h6'],
   history: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v6h6'],
+  quiz: ['M8 21h8', 'M12 17v4', 'M7 4h10', 'M5 4h14v9a7 7 0 0 1-14 0z', 'M9 10h.01', 'M15 10h.01'],
   settings: [
     'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
     'M4.9 4.9l1.4 1.4',
@@ -78,7 +80,7 @@ export function Header({ title, eyebrow, action, welcome }) {
   )
 }
 
-export function Sidebar({ user, onLogout }) {
+export function Sidebar({ user, onLogout, isDemo = false }) {
   const initials = (user.name || user.email)
     .split(/\s+/)
     .map((part) => part[0])
@@ -128,8 +130,8 @@ export function Sidebar({ user, onLogout }) {
           <button
             className="more logout-button"
             onClick={onLogout}
-            title="Se déconnecter"
-            aria-label="Se déconnecter"
+            title={isDemo ? 'Terminer la session démo' : 'Se déconnecter'}
+            aria-label={isDemo ? 'Terminer la session démo' : 'Se déconnecter'}
           >
             <Icon name="logout" />
           </button>
@@ -229,16 +231,20 @@ export function EmailRows({ emails }) {
 
 export function ProjectRow({ project }) {
   const navigate = useNavigate()
+  const projectColor = getProjectColor(project.color)
   return (
-    <button className="project-row clickable" onClick={() => navigate(`/projets/${project.id}`)}>
-      <span className={`project-logo ${project.color}`}>{project.name.charAt(0)}</span>
+    <button
+      className={`project-row clickable project-tone-${projectColor}`}
+      onClick={() => navigate(`/projets/${project.id}`)}
+    >
+      <span className={`project-logo ${projectColor}`}>{project.name.charAt(0)}</span>
       <span className="project-info">
         <strong>{project.name}</strong>
         <small>{project.client}</small>
       </span>
       <span className="project-progress">
         <span>{project.progress}%</span>
-        <ProgressBar value={project.progress} color={project.color} />
+        <ProgressBar value={project.progress} color={projectColor} />
       </span>
       <span className="status">{project.status}</span>
       <span className="row-arrow">→</span>
@@ -248,6 +254,7 @@ export function ProjectRow({ project }) {
 
 export function TaskTable({ tasks, projects }) {
   const navigate = useNavigate()
+  const projectById = new Map(projects.map((project) => [project.id, project]))
   return (
     <div className="task-table">
       <div className="task-head">
@@ -257,32 +264,35 @@ export function TaskTable({ tasks, projects }) {
         <span>ÉCHÉANCE</span>
         <span>STATUT</span>
       </div>
-      {tasks.map((task) => (
-        <div className="task-row" key={task.id}>
-          <button
-            className="task-name task-link"
-            onClick={() => navigate(`/projets/${task.projectId}`)}
-          >
-            <span className="checkbox" />
-            {task.title}
-          </button>
-          <span className="task-project">
-            {projects.find((project) => project.id === task.projectId)?.name || 'Projet supprimé'}
-          </span>
-          <span>
-            <Avatar
-              initials={(task.person || '?')
-                .split(/\s+/)
-                .map((part) => part[0])
-                .join('')}
-              color={task.color}
-            />
-            <span className="task-assignee-name">{task.person || 'Sans responsable'}</span>
-          </span>
-          <span className="task-date">{displayDate(task.due)}</span>
-          <span className="task-status">{task.status}</span>
-        </div>
-      ))}
+      {tasks.map((task) => {
+        const project = projectById.get(task.projectId)
+        const projectColor = getProjectColor(project?.color)
+        return (
+          <div className={`task-row project-tone-${projectColor}`} key={task.id}>
+            <button
+              className="task-name task-link"
+              onClick={() => navigate(`/projets/${task.projectId}`)}
+            >
+              <span className="checkbox" />
+              {task.title}
+            </button>
+            <span className="task-project">{project?.name || 'Projet supprimé'}</span>
+            <span>
+              <Avatar
+                initials={(task.person || '?')
+                  .split(/\s+/)
+                  .map((part) => part[0])
+                  .join('')}
+                color={task.color}
+              />
+              <span className="task-assignee-name">{task.person || 'Sans responsable'}</span>
+            </span>
+            <span className="task-date">{displayDate(task.due)}</span>
+            <span className="task-status">{task.status}</span>
+          </div>
+        )
+      })}
+      {!tasks.length && <p className="task-table-empty">Aucune tâche à afficher.</p>}
     </div>
   )
 }

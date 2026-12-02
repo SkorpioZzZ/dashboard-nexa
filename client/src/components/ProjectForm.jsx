@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { projectColors } from '../lib/colors.js'
 
 export function ProjectForm({
   onCreate,
@@ -6,11 +7,13 @@ export function ProjectForm({
   onCancel,
   submitLabel = 'Créer le projet',
   autoFocus = false,
+  initialColor = 'purple',
 }) {
   const [name, setName] = useState('')
   const [client, setClient] = useState('')
   const [description, setDescription] = useState('')
   const [due, setDue] = useState('')
+  const [color, setColor] = useState(initialColor)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -23,6 +26,7 @@ export function ProjectForm({
         name: name.trim(),
         client: client.trim(),
         due: due || null,
+        color,
       }
       if (description.trim()) project.description = description.trim()
       const created = await onCreate(project)
@@ -34,6 +38,7 @@ export function ProjectForm({
       setClient('')
       setDescription('')
       setDue('')
+      setColor('purple')
       onCreated?.()
     } catch (requestError) {
       setError(requestError.message || 'Une erreur est survenue. Réessayez.')
@@ -69,6 +74,16 @@ export function ProjectForm({
       <label>
         Échéance
         <input type="date" value={due} onChange={(event) => setDue(event.target.value)} />
+      </label>
+      <label>
+        Couleur du projet
+        <select value={color} onChange={(event) => setColor(event.target.value)}>
+          {projectColors.map((option) => (
+            <option value={option.value} key={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </label>
       <div className="project-form-actions">
         {onCancel && (

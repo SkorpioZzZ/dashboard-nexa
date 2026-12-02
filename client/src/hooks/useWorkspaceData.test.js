@@ -121,6 +121,31 @@ describe('useWorkspaceData', () => {
     expect(result.current.activity).toEqual([])
   })
 
+  it('initialise un espace de démonstration et applique les changements sans appeler l’API', async () => {
+    const { result } = renderHook(() => useWorkspaceData({ demo: true }))
+
+    act(() => {
+      result.current.startDemoWorkspace()
+    })
+    expect(result.current.projects).toHaveLength(3)
+    expect(result.current.tasks).toHaveLength(10)
+
+    await act(async () => {
+      await result.current.updateTask('demo-task-1', { status: 'Terminé' })
+    })
+
+    expect(result.current.tasks.find((task) => task.id === 'demo-task-1').status).toBe('Terminé')
+    expect(result.current.activity[0].action).toBe('a mis à jour la tâche')
+
+    await act(async () => {
+      await result.current.deleteProject('demo-site')
+    })
+
+    expect(result.current.projects.some((project) => project.id === 'demo-site')).toBe(false)
+    expect(result.current.tasks.some((task) => task.projectId === 'demo-site')).toBe(false)
+    expect(api).not.toHaveBeenCalled()
+  })
+
   it('alerte et renvoie null si la mutation échoue sans rafraîchir les données', async () => {
     const { result } = renderHook(() => useWorkspaceData())
     const error = new Error('Mutation refusée')

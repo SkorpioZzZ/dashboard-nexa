@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export function AuthPage({ onSubmit }) {
+export function AuthPage({ onSubmit, onDemo }) {
   const [mode, setMode] = useState('login')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,6 +90,15 @@ export function AuthPage({ onSubmit }) {
         >
           {mode === 'login' ? 'Nouveau sur Nexa ? Créer un compte' : 'Déjà inscrit ? Se connecter'}
         </button>
+        {mode === 'login' && (
+          <div className="auth-demo">
+            <span>Vous souhaitez simplement découvrir Nexa ?</span>
+            <button className="secondary-button" type="button" onClick={onDemo}>
+              Explorer la démo
+            </button>
+            <small>Aucun compte requis · données d’exemple, non enregistrées</small>
+          </div>
+        )}
       </section>
     </main>
   )

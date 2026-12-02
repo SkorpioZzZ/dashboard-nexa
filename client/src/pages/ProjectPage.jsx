@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Header, ProgressBar } from '../components/shared.jsx'
 import { displayDate, getProjectProgress } from '../lib/projects.js'
 import { statuses } from '../data/initialData.js'
+import { getProjectColor, projectColors } from '../lib/colors.js'
 import { api } from '../lib/api.js'
 import {
   DndContext,
@@ -16,6 +17,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core'
 
 function KanbanTaskCard({
   task,
+  projectColor,
   canEditTasks,
   canDeleteTasks,
   onUpdateTask,
@@ -34,7 +36,7 @@ function KanbanTaskCard({
   return (
     <article
       ref={setNodeRef}
-      className={`kanban-card${pending ? ' saving' : ''}`}
+      className={`kanban-card project-tone-${projectColor}${pending ? ' saving' : ''}`}
       style={style}
       {...attributes}
       {...listeners}
@@ -137,6 +139,7 @@ export function ProjectPage({
   onUpdateProject,
   onDeleteProject,
   onRefresh,
+  isDemo = false,
 }) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -149,7 +152,12 @@ export function ProjectPage({
   const [memberMessage, setMemberMessage] = useState('')
   const [pendingTaskId, setPendingTaskId] = useState(null)
   const [isManageModalOpen, setManageModalOpen] = useState(false)
-  const [projectForm, setProjectForm] = useState({ name: '', client: '', description: '' })
+  const [projectForm, setProjectForm] = useState({
+    name: '',
+    client: '',
+    description: '',
+    color: 'purple',
+  })
   const [projectFormError, setProjectFormError] = useState('')
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -192,6 +200,7 @@ export function ProjectPage({
       name: project.name || '',
       client: project.client || '',
       description: project.description || '',
+      color: getProjectColor(project.color),
     })
     setProjectFormError('')
     setManageModalOpen(true)
@@ -203,6 +212,7 @@ export function ProjectPage({
       name: projectForm.name.trim(),
       client: projectForm.client.trim(),
       description: projectForm.description.trim(),
+      color: projectForm.color,
     })
     if (!result) {
       setProjectFormError('Le projet n’a pas été modifié. Réessayez.')
@@ -231,7 +241,8 @@ export function ProjectPage({
   const canEditTasks =
     isOwner || ['developpeur', 'responsable', 'administrateur'].includes(project?.role)
   const canDeleteTasks = isOwner || ['responsable', 'administrateur'].includes(project?.role)
-  const canManageMembers = isOwner || ['responsable', 'administrateur'].includes(project?.role)
+  const canManageMembers =
+    !isDemo && (isOwner || ['responsable', 'administrateur'].includes(project?.role))
   const canManageRoles = isOwner || project?.role === 'administrateur'
   const canEditProject = isOwner || ['responsable', 'administrateur'].includes(project?.role)
   const canDeleteProject = isOwner || project?.role === 'administrateur'
@@ -262,6 +273,7 @@ export function ProjectPage({
               <KanbanTaskCard
                 key={task.id}
                 task={task}
+                projectColor={getProjectColor(project.color)}
                 canEditTasks={canEditTasks}
                 canDeleteTasks={canDeleteTasks}
                 onUpdateTask={onUpdateTask}
@@ -278,8 +290,8 @@ export function ProjectPage({
   return (
     <>
       <Header eyebrow="PROJET" title={project.name} />
-      <main className="page-content project-page">
-        <section className="panel">
+      <main className={`page-content project-page project-tone-${getProjectColor(project.color)}`}>
+        <section className="panel project-overview-card">
           <div className="panel-header">
             <div>
               <p>
@@ -288,7 +300,10 @@ export function ProjectPage({
               {project.description && (
                 <p className="project-detail-description">{project.description}</p>
               )}
-              <ProgressBar value={getProjectProgress(id, tasks)} color={project.color} />
+              <ProgressBar
+                value={getProjectProgress(id, tasks)}
+                color={getProjectColor(project.color)}
+              />
             </div>
           </div>
           {canEditProject && (
@@ -299,6 +314,12 @@ export function ProjectPage({
             </div>
           )}
         </section>
+        {isDemo && (
+          <p className="demo-inline-note">
+            Le partage de projets est disponible avec un compte Nexa. Ici, vos changements restent
+            dans cette démo.
+          </p>
+        )}
         {canManageMembers && (
           <section className="panel">
             <div className="panel-header">
@@ -431,6 +452,21 @@ export function ProjectPage({
                   rows="4"
                   maxLength="2000"
                 />
+              </label>
+              <label>
+                Couleur du projet
+                <select
+                  value={projectForm.color}
+                  onChange={(event) =>
+                    setProjectForm({ ...projectForm, color: event.target.value })
+                  }
+                >
+                  {projectColors.map((option) => (
+                    <option value={option.value} key={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               {projectFormError && (
                 <p className="project-form-error" role="alert">

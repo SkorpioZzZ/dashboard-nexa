@@ -22,6 +22,7 @@ L’application est composée d’une interface React/Vite, d’une API Node.js/
 ## Fonctionnalités
 
 - Création de compte, connexion et déconnexion.
+- Mode démo interactif avec projets et tâches d’exemple, sans création de compte.
 - Gestion du profil, changement de mot de passe et suppression du compte.
 - Création, modification, suppression et partage de projets.
 - Création, modification, suppression et déplacement des tâches entre les colonnes Kanban.
@@ -30,6 +31,7 @@ L’application est composée d’une interface React/Vite, d’une API Node.js/
 - Liste des tâches et filtres pour les tâches terminées ou en retard.
 - Calendrier des échéances de projets et de tâches.
 - Historique des activités sur les projets et les tâches.
+- Quiz individuels chronométrés, avec catégories, score personnel et classement hebdomadaire.
 - Préférences d’affichage, paramètres de compte et raccourcis personnalisés.
 
 ## Prérequis
@@ -95,7 +97,7 @@ Sur la page d’accueil, sélectionne **Nouveau sur Nexa ? Créer un compte**, p
 - une adresse e-mail ;
 - un mot de passe d’au moins 8 caractères.
 
-L’adresse e-mail et le nom d’utilisateur doivent être uniques. Lors des prochaines visites, connecte-toi avec l’adresse e-mail et le mot de passe du compte. Aucun compte ou mot de passe de démonstration n’est fourni.
+L’adresse e-mail et le nom d’utilisateur doivent être uniques. Lors des prochaines visites, connecte-toi avec l’adresse e-mail et le mot de passe du compte. Aucun identifiant de démonstration n’est fourni ; utilise **Explorer la démo** pour découvrir un espace fictif sans créer de compte.
 
 Pour te déconnecter, utilise le bouton de déconnexion dans la navigation. Pour changer ton mot de passe ou supprimer ton compte, ouvre **Paramètres → Compte**. La suppression d’un compte nécessite le mot de passe et la saisie de `SUPPRIMER` ; elle supprime aussi ses projets, tâches et accès partagés.
 
@@ -104,6 +106,10 @@ Pour te déconnecter, utilise le bouton de déconnexion dans la navigation. Pour
 ### Vue d’ensemble
 
 La page **Vue d’ensemble** affiche les indicateurs des projets et des tâches, les projets suivis, les tâches à venir, l’activité récente et les raccourcis disponibles.
+
+Depuis l’écran de connexion, **Explorer la démo** ouvre un espace fictif sans compte. Les projets et les tâches de démonstration peuvent être modifiés pendant la visite, mais ces changements ne sont pas enregistrés et disparaissent en quittant la démo. Le quiz peut aussi être essayé ; son score reste local et n’est pas ajouté au classement. Le partage de projets et le classement des quiz nécessitent un compte.
+
+Les indicateurs du tableau de bord sont calculés depuis les projets et tâches affichés : projets actifs, taux de tâches terminées, retards, échéances à venir et répartition par statut.
 
 ### Projets
 
@@ -122,6 +128,10 @@ Le **Calendrier** rassemble les échéances des projets et des tâches. Les pré
 - **Équipe** est un carnet local à ce navigateur pour gérer des fiches de personnes (nom, e-mail et rôle libre). Ces fiches ne créent pas de comptes et ne donnent pas accès aux projets.
 - **Email** affiche des exemples d’e-mails pour illustrer l’écran. Aucune boîte e-mail n’est connectée.
 - **Raccourcis** ouvre des liens web, avec quelques raccourcis proposés par défaut. Les raccourcis ajoutés ou retirés sont conservés dans le navigateur.
+
+### Quiz et classement
+
+Dans **Quiz & pauses**, choisis une catégorie et réponds à cinq questions en trois minutes. Chaque bonne réponse rapporte 100 points. Le classement hebdomadaire conserve le meilleur score de chaque compte ; en cas d’égalité, la partie la plus rapide est mieux classée.
 
 ### Paramètres
 
@@ -206,6 +216,10 @@ Toutes les routes de données et de compte nécessitent une session valide, sauf
 | `PATCH /api/tasks/:id` | Modifier une tâche |
 | `DELETE /api/tasks/:id` | Supprimer une tâche |
 | `GET /api/activity` | Consulter l’historique d’activité |
+| `GET /api/quizzes` | Lister les catégories de quiz |
+| `GET /api/quizzes/leaderboard` | Consulter le classement hebdomadaire |
+| `POST /api/quizzes/attempts` | Démarrer une partie |
+| `POST /api/quizzes/attempts/:id/submit` | Envoyer les réponses et enregistrer le score |
 
 Les réponses sont au format JSON. Les requêtes d’authentification et les opérations avec cookie doivent transmettre les identifiants (`credentials: 'include'` côté navigateur).
 

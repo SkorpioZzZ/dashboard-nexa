@@ -117,7 +117,7 @@ describe('PostgreSQL rate limits', () => {
     )
   })
 
-  test('fails closed with a generic response when PostgreSQL is unavailable', async () => {
+  test('explains that PostgreSQL must be available without exposing database errors', async () => {
     const unavailablePool = {
       query: jest.fn().mockRejectedValue(new Error('sensitive database detail')),
     }
@@ -125,7 +125,7 @@ describe('PostgreSQL rate limits', () => {
     const response = await request(app).get('/limited?id=client-a')
 
     expect(response.status).toBe(503)
-    expect(response.body.error).toBe('Service temporairement indisponible.')
+    expect(response.body.error).toMatch(/Vérifiez PostgreSQL puis réessayez/)
     expect(response.text).not.toContain('sensitive database detail')
   })
 })

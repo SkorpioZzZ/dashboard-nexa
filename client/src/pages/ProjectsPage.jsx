@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { Header, ProgressBar } from '../components/shared.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
 import { displayDate, getProjectsWithProgress } from '../lib/projects.js'
+import { getProjectColor } from '../lib/colors.js'
 
 export function ProjectsPage({ projects, tasks, onCreate }) {
   return (
@@ -21,11 +22,11 @@ export function ProjectsPage({ projects, tasks, onCreate }) {
           {getProjectsWithProgress(projects, tasks).map((project) => (
             <NavLink
               to={`/projets/${project.id}`}
-              className="project-card clickable"
+              className={`project-card clickable project-tone-${getProjectColor(project.color)}`}
               key={project.id}
             >
               <div className="project-card-top">
-                <span className={`project-logo large ${project.color}`}>
+                <span className={`project-logo large ${getProjectColor(project.color)}`}>
                   {project.name.charAt(0)}
                 </span>
                 <span className="status">{project.status}</span>
@@ -37,7 +38,7 @@ export function ProjectsPage({ projects, tasks, onCreate }) {
                 <span>Avancement</span>
                 <strong>{project.progress}%</strong>
               </div>
-              <ProgressBar value={project.progress} color={project.color} />
+              <ProgressBar value={project.progress} color={getProjectColor(project.color)} />
               <div className="project-card-footer">
                 <span>Ouvrir le projet →</span>
                 <span>{displayDate(project.due)}</span>

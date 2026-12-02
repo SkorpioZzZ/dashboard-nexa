@@ -1,6 +1,9 @@
 const { Pool } = require('pg')
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000,
+})
 
 async function initializeDatabase() {
   await pool.query(`
@@ -94,8 +97,21 @@ async function initializeDatabase() {
       expires_at TIMESTAMPTZ NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS quiz_attempts (
+      id UUID PRIMARY KEY,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      category_id TEXT NOT NULL,
+      question_ids TEXT[] NOT NULL,
+      score INTEGER,
+      correct_count INTEGER,
+      total_questions INTEGER NOT NULL,
+      elapsed_ms INTEGER,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      finished_at TIMESTAMPTZ
+    );
     CREATE INDEX IF NOT EXISTS activity_events_user_created_idx ON activity_events(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS rate_limit_buckets_expiry_idx ON rate_limit_buckets(expires_at);
+    CREATE INDEX IF NOT EXISTS quiz_attempts_finished_score_idx ON quiz_attempts(finished_at, score DESC, elapsed_ms);
     CREATE INDEX IF NOT EXISTS tasks_user_project_idx ON tasks(user_id, project_id);
     CREATE INDEX IF NOT EXISTS project_members_member_idx ON project_members(member_user_id);
     CREATE INDEX IF NOT EXISTS team_members_member_idx ON team_members(member_user_id);

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DashboardPage } from './DashboardPage.jsx'
+import { dateOffset } from '../lib/projects.js'
 
 function CurrentPath() {
   const location = useLocation()
@@ -58,6 +59,7 @@ describe('DashboardPage', () => {
       name: 'Projet portfolio',
       client: 'Nexa',
       due: null,
+      color: 'purple',
     })
   })
 
@@ -117,5 +119,45 @@ describe('DashboardPage', () => {
     )
     expect(screen.queryByRole('link', { name: 'Modifier' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Supprimer' })).not.toBeInTheDocument()
+  })
+
+  it('calculates completion, overdue and upcoming indicators from task data', () => {
+    renderDashboard({
+      projects: [
+        project,
+        { id: 'project-2', name: 'Projet terminé', color: 'green', isOwner: true },
+      ],
+      tasks: [
+        {
+          id: 'task-overdue',
+          projectId: 'project-1',
+          title: 'Tâche en retard',
+          due: dateOffset(-2),
+          status: 'À faire',
+        },
+        {
+          id: 'task-upcoming',
+          projectId: 'project-1',
+          title: 'Tâche à venir',
+          due: dateOffset(3),
+          status: 'En cours',
+        },
+        {
+          id: 'task-completed',
+          projectId: 'project-2',
+          title: 'Tâche terminée',
+          due: dateOffset(-1),
+          status: 'Terminé',
+        },
+      ],
+    })
+
+    expect(screen.getByRole('link', { name: /Projets actifs/ })).toHaveTextContent('1')
+    expect(screen.getByRole('link', { name: /Tâches terminées/ })).toHaveTextContent('33%')
+    expect(screen.getByRole('link', { name: /En retard/ })).toHaveTextContent('1')
+    expect(screen.getByRole('link', { name: /À venir · 7 jours/ })).toHaveTextContent('1')
+    expect(
+      screen.getByRole('img', { name: /1 à faire, 1 en cours, 0 en revue, 1 terminé/ })
+    ).toBeInTheDocument()
   })
 })

@@ -65,7 +65,7 @@ const taskIds = { shared: 'test-shared-task', private: 'test-private-task' }
 async function resetDatabase() {
   const passwordHash = `${fixedSalt}:${(await scrypt(password, fixedSalt, 64)).toString('hex')}`
   await pool.query(
-    'TRUNCATE rate_limit_buckets, activity_events, tasks, project_members, projects, users RESTART IDENTITY CASCADE'
+    'TRUNCATE rate_limit_buckets, activity_events, quiz_attempts, tasks, project_members, projects, users RESTART IDENTITY CASCADE'
   )
 
   for (const user of Object.values(users)) {

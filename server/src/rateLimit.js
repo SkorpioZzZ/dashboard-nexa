@@ -1,5 +1,7 @@
 const crypto = require('node:crypto')
 
+const unavailableMessage =
+  'La base de données est temporairement indisponible. Vérifiez PostgreSQL puis réessayez.'
 const cleanupSql = 'DELETE FROM rate_limit_buckets WHERE expires_at <= statement_timestamp()'
 
 const consumeSql = `
@@ -58,7 +60,7 @@ function createRateLimiter({
     try {
       const identifier = getIdentifier(req)
       if (!secret || !identifier) {
-        return res.status(503).json({ error: 'Service temporairement indisponible.' })
+        return res.status(503).json({ error: unavailableMessage })
       }
 
       await cleanExpiredBuckets()
@@ -68,7 +70,7 @@ function createRateLimiter({
         .digest('hex')
       const { rows } = await pool.query(consumeSql, [bucketKey, windowSeconds, maxRequests])
       const counter = rows[0]
-      if (!counter) return res.status(503).json({ error: 'Service temporairement indisponible.' })
+      if (!counter) return res.status(503).json({ error: unavailableMessage })
 
       if (Number(counter.request_count) > maxRequests) {
         res.setHeader('Retry-After', String(Math.max(1, Number(counter.retry_after))))
@@ -79,7 +81,7 @@ function createRateLimiter({
 
       return next()
     } catch {
-      return res.status(503).json({ error: 'Service temporairement indisponible.' })
+      return res.status(503).json({ error: unavailableMessage })
     }
   }
 }
