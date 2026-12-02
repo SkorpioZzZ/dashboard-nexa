@@ -66,7 +66,7 @@ function tokenRequest(fields) {
 }
 
 // Échange le code reçu après l'autorisation contre des jetons d'accès.
-const exchangeCode =(code) =>
+const exchangeCode = (code) =>
   tokenRequest({ code, grant_type: 'authorization_code', redirect_uri: redirectUri() })
 
 // Obtient un nouveau jeton d'accès (de courte durée) à partir du refresh token.
@@ -83,7 +83,7 @@ async function getProfileEmail(accessToken) {
 }
 
 // Gmail renvoie les aperçus avec des entités HTML (&amp;…) : on les décode.
-const ENTITIES ={ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" }
 const decodeEntities = (text = '') => text.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e])
 
 // Extrait le nom lisible de « Nom <email> » (ou l'email si pas de nom).
