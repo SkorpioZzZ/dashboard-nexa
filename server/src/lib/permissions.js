@@ -1,5 +1,6 @@
 const { pool } = require('../db')
 
+// Pour chaque droit, la liste des rôles du projet qui l'ont.
 const ROLE_PERMISSIONS = {
   can_view_project: ['lecteur', 'developpeur', 'responsable', 'administrateur'],
   can_create_tasks: ['developpeur', 'responsable', 'administrateur'],
@@ -22,6 +23,7 @@ function permissionsFor(role, isOwner = false) {
   )
 }
 
+// Vérifie en base que l'utilisateur est propriétaire ou membre du projet avec un rôle autorisé.
 async function hasProjectPermission(userId, projectId, permission) {
   if (!Object.hasOwn(ROLE_PERMISSIONS, permission)) return false
 

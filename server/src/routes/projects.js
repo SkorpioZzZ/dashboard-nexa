@@ -9,6 +9,7 @@ const { requireAuth } = require('../middleware/auth')
 
 const router = express.Router()
 
+// Données acceptées pour créer / modifier un projet.
 const projectInput = z.object({
   name: z.string().trim().min(1).max(160),
   client: z.string().max(160).default(''),
@@ -26,8 +27,10 @@ const projectPatchInput = z.object({
   color: z.string().max(32).optional(),
 })
 
+// Rôles possibles d'un membre dans un projet.
 const projectRole = z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
 
+// Liste les projets de l'utilisateur (les siens et ceux où il est membre).
 router.get(
   '/',
   requireAuth,
@@ -46,6 +49,7 @@ router.get(
     )
   })
 )
+// Crée un projet dont l'utilisateur est propriétaire.
 router.post(
   '/',
   requireAuth,
@@ -75,6 +79,7 @@ router.post(
   })
 )
 
+// Modifie un projet (droit « modifier le projet » requis).
 router.patch(
   '/:id',
   requireAuth,
@@ -135,6 +140,7 @@ router.patch(
   })
 )
 
+// Supprime un projet (droit « supprimer le projet » requis).
 router.delete(
   '/:id',
   requireAuth,
@@ -181,6 +187,7 @@ router.delete(
   })
 )
 
+// Ajoute un membre au projet avec un rôle.
 router.post(
   '/:id/members',
   requireAuth,
@@ -245,6 +252,7 @@ router.post(
     res.status(201).json({ ...user.rows[0], role: input.data.role })
   })
 )
+// Change le rôle d'un membre du projet.
 router.patch(
   '/:id/members/:memberId',
   requireAuth,
@@ -272,6 +280,7 @@ router.patch(
     res.json(rows[0])
   })
 )
+// Retire un membre du projet.
 router.delete(
   '/:id/members/:memberId',
   requireAuth,

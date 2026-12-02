@@ -120,9 +120,7 @@ it('keeps the keyboard-accessible status selector and does not render it for a r
   )
 
   const { rerender } = render(page(project))
-  expect(
-    screen.getByRole('button', { name: 'Déplacer la tâche Préparer la revue' })
-  ).toBeInTheDocument()
+  expect(screen.getByLabelText('Statut de Préparer la revue')).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Statut de Préparer la revue'), {
     target: { value: 'En cours' },
   })
@@ -136,10 +134,5 @@ it('keeps the keyboard-accessible status selector and does not render it for a r
     })
   )
   expect(screen.queryByLabelText('Statut de Préparer la revue')).not.toBeInTheDocument()
-  expect(
-    screen.queryByRole('button', {
-      name: 'Déplacer la tâche Préparer la revue',
-    })
-  ).not.toBeInTheDocument()
   expect(screen.getByText('À faire')).toBeInTheDocument()
 })

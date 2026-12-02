@@ -6,6 +6,7 @@ const { requireAuth } = require('../middleware/auth')
 
 const router = express.Router()
 
+// Liste les membres de l'équipe de l'utilisateur.
 router.get(
   '/',
   requireAuth,
@@ -31,6 +32,7 @@ router.get(
   })
 )
 
+// Ajoute une personne à l'équipe.
 router.post(
   '/',
   requireAuth,
@@ -90,6 +92,7 @@ router.post(
   })
 )
 
+// Retire une personne de l'équipe.
 router.delete(
   '/:memberId',
   requireAuth,

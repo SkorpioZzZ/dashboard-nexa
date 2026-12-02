@@ -15,6 +15,7 @@ import {
 } from '@dnd-kit/core'
 import { useDraggable, useDroppable } from '@dnd-kit/core'
 
+// Contenu d'une carte de tâche du kanban.
 function TaskCardBody({ task }) {
   const initials = (task.person || '?')
     .split(/\s+/)
@@ -34,6 +35,7 @@ function TaskCardBody({ task }) {
   )
 }
 
+// Carte de tâche déplaçable (glisser-déposer) avec statut et actions.
 function KanbanTaskCard({
   task,
   canEditTasks,
@@ -115,6 +117,7 @@ function KanbanTaskCard({
   )
 }
 
+// Colonne du kanban (un statut) où l'on peut déposer des cartes.
 function KanbanColumn({ status, tasks, children }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   return (
@@ -128,6 +131,7 @@ function KanbanColumn({ status, tasks, children }) {
   )
 }
 
+// Page d'un projet : kanban des tâches, membres et partage, gestion du projet.
 export function ProjectPage({
   projects,
   tasks,
@@ -140,6 +144,7 @@ export function ProjectPage({
 }) {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Projet courant (d'après l'URL) et ses tâches.
   const project = projects.find((item) => item.id === id)
   const projectTasks = tasks.filter((task) => task.projectId === id)
   const [title, setTitle] = useState('')
@@ -152,10 +157,12 @@ export function ProjectPage({
   const [isManageModalOpen, setManageModalOpen] = useState(false)
   const [projectForm, setProjectForm] = useState({ name: '', client: '', description: '' })
   const [projectFormError, setProjectFormError] = useState('')
+  // Le glisser-déposer démarre après 6 px de mouvement (pour ne pas bloquer les clics) ; clavier aussi.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor)
   )
+  // Ferme la fenêtre de gestion du projet avec Échap.
   useEffect(() => {
     if (!isManageModalOpen) return undefined
     const closeOnEscape = (event) => {
@@ -175,6 +182,7 @@ export function ProjectPage({
       </>
     )
 
+  // Ajoute une tâche dans la première colonne.
   async function addTask(event) {
     event.preventDefault()
     const result = await onCreateTask({
@@ -188,6 +196,7 @@ export function ProjectPage({
       setDue('')
     }
   }
+  // Ouvre la fenêtre de modification, préremplie avec les infos du projet.
   function openManageModal() {
     setProjectForm({
       name: project.name || '',
@@ -197,6 +206,7 @@ export function ProjectPage({
     setProjectFormError('')
     setManageModalOpen(true)
   }
+  // Enregistre les modifications du projet.
   async function saveProject(event) {
     event.preventDefault()
     setProjectFormError('')
@@ -211,6 +221,7 @@ export function ProjectPage({
     }
     setManageModalOpen(false)
   }
+  // Partage le projet avec une personne (par email) et un rôle.
   async function share(event) {
     event.preventDefault()
     setMemberMessage('')
@@ -239,6 +250,7 @@ export function ProjectPage({
   const canDeleteProject = permissions.can_delete_project === true
   const myRole = isOwner ? 'proprietaire' : project?.role
 
+  // Change le rôle d'un membre.
   async function changeMemberRole(memberId, role) {
     setMemberMessage('')
     try {
@@ -252,6 +264,7 @@ export function ProjectPage({
     }
   }
 
+  // Fin d'un glisser-déposer : change le statut de la tâche selon la colonne d'arrivée.
   async function moveTask(event) {
     setActiveTaskId(null)
     const task = projectTasks.find((item) => String(item.id) === String(event.active.id))
@@ -269,6 +282,7 @@ export function ProjectPage({
     }
   }
 
+  // Tableau kanban : une colonne par statut.
   const kanbanBoard = (
     <section className="kanban-board" aria-label="Tableau Kanban des tâches">
       {statuses.map((status) => {

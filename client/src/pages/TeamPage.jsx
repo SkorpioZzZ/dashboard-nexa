@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Avatar, Header, RoleBadge } from '../components/shared.jsx'
 import { api } from '../lib/api.js'
 
+// Page « Équipe » : liste des membres, ajout par email et retrait.
 export function TeamPage() {
   const [members, setMembers] = useState([])
   const [email, setEmail] = useState('')
@@ -11,6 +12,7 @@ export function TeamPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
+  // Charge l'équipe au premier affichage.
   useEffect(() => {
     let cancelled = false
 
@@ -30,6 +32,7 @@ export function TeamPage() {
     }
   }, [])
 
+  // Ajoute un membre à l'équipe.
   async function save(event) {
     event.preventDefault()
     setError('')
@@ -52,6 +55,7 @@ export function TeamPage() {
     }
   }
 
+  // Retire un membre de l'équipe.
   async function remove(id) {
     setError('')
     setSuccess('')

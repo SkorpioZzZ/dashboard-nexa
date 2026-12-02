@@ -2,6 +2,9 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { displayDate } from '../lib/projects.js'
 import { navItems } from '../data/initialData.js'
 
+// Composants partagés entre les pages (icônes, en-tête, barre latérale, lignes de listes…).
+
+// Icônes simples en caractères (version « texte »).
 const glyphs = {
   plus: '+',
   folder: '▰',
@@ -19,6 +22,7 @@ const glyphs = {
   external: '↗',
 }
 
+// Icônes dessinées en SVG pour la barre latérale.
 const sidebarIconPaths = {
   grid: ['M4 4h6v6H4z', 'M14 4h6v6h-6z', 'M4 14h6v6H4z', 'M14 14h6v6h-6z'],
   folder: ['M3 6h7l2 2h9v10H3z'],
@@ -43,6 +47,7 @@ const sidebarIconPaths = {
   ],
 }
 
+// Affiche une icône par son nom.
 export function Icon({ name, size = 16, variant }) {
   if (variant === 'sidebar' && sidebarIconPaths[name]) {
     return (
@@ -60,6 +65,7 @@ export function Icon({ name, size = 16, variant }) {
   )
 }
 
+// En-tête de page : titre et bouton d'action optionnel.
 export function Header({ title, eyebrow, action, welcome }) {
   return (
     <header className="topbar">
@@ -78,6 +84,7 @@ export function Header({ title, eyebrow, action, welcome }) {
   )
 }
 
+// Barre latérale : navigation, paramètres et carte de l'utilisateur avec déconnexion.
 export function Sidebar({ user, onLogout }) {
   const initials = (user.name || user.email)
     .split(/\s+/)
@@ -139,6 +146,7 @@ export function Sidebar({ user, onLogout }) {
   )
 }
 
+// Carte de statistique cliquable (ex. « Tâches terminées »).
 export function StatCard({ label, value, note, icon, tone = 'purple', to = '/' }) {
   return (
     <NavLink to={to} className="stat-card stat-card-link">
@@ -156,6 +164,7 @@ export function StatCard({ label, value, note, icon, tone = 'purple', to = '/' }
   )
 }
 
+// Barre de progression (valeur limitée entre 0 et 100).
 export function ProgressBar({ value = 0, color = 'purple' }) {
   const safeValue = Math.max(0, Math.min(100, Number(value) || 0))
   return (
@@ -171,10 +180,12 @@ export function ProgressBar({ value = 0, color = 'purple' }) {
   )
 }
 
+// Pastille ronde avec des initiales.
 export function Avatar({ initials, color = 'lilac' }) {
   return <span className={`avatar avatar-${color}`}>{initials}</span>
 }
 
+// Noms affichés des rôles.
 export const roleLabels = {
   proprietaire: 'Propriétaire',
   administrateur: 'Administrateur',
@@ -183,10 +194,12 @@ export const roleLabels = {
   lecteur: 'Lecteur',
 }
 
+// Étiquette colorée du rôle d'un membre.
 export function RoleBadge({ role }) {
   return <span className={`role-badge role-${role}`}>{roleLabels[role] || role}</span>
 }
 
+// « À l'instant », « Il y a 5 min »… ou la date si c'est plus ancien.
 function formatActivityTime(value) {
   const timestamp = new Date(value)
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp.getTime()) / 1000))
@@ -201,6 +214,7 @@ function formatActivityTime(value) {
   }).format(timestamp)
 }
 
+// Liste des actions récentes (qui a fait quoi, et quand).
 export function ActivityRows({ activity }) {
   return activity.map((item) => {
     const initials = item.actorName
@@ -221,6 +235,7 @@ export function ActivityRows({ activity }) {
   })
 }
 
+// Liste de mails (expéditeur, objet, aperçu, heure).
 export function EmailRows({ emails }) {
   return (
     <div className="email-list">
@@ -242,6 +257,7 @@ export function EmailRows({ emails }) {
   )
 }
 
+// Ligne de projet cliquable avec avancement et statut.
 export function ProjectRow({ project }) {
   const navigate = useNavigate()
   return (
@@ -261,6 +277,7 @@ export function ProjectRow({ project }) {
   )
 }
 
+// Tableau des tâches ; un clic sur une tâche ouvre son projet.
 export function TaskTable({ tasks, projects }) {
   const navigate = useNavigate()
   return (
