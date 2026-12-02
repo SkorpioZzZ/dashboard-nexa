@@ -121,8 +121,8 @@ Le **Calendrier** rassemble les échéances des projets et des tâches. Les pré
 
 ### Équipe, e-mail et raccourcis
 
-- **Équipe** est un carnet local à ce navigateur pour gérer des fiches de personnes (nom, e-mail et rôle libre). Ces fiches ne créent pas de comptes et ne donnent pas accès aux projets.
-- **Email** affiche des exemples d’e-mails pour illustrer l’écran. Aucune boîte e-mail n’est connectée.
+- **Équipe** liste les comptes Nexa que tu ajoutes par adresse e-mail (le compte doit exister). Elle est enregistrée dans PostgreSQL et indique, pour chaque personne, les projets partagés avec elle et son rôle dans chacun. Ajouter quelqu’un à l’équipe ne lui donne pas accès à tes projets : le partage se fait depuis la fiche du projet.
+- **Email** affiche des e-mails de démonstration. Si la connexion Gmail optionnelle est configurée (voir `server/README.md`), elle affiche la boîte de réception Gmail connectée, en lecture seule.
 - **Raccourcis** ouvre des liens web, avec quelques raccourcis proposés par défaut. Les raccourcis ajoutés ou retirés sont conservés dans le navigateur.
 
 ### Paramètres
@@ -149,7 +149,7 @@ Le propriétaire du projet a tous les droits. Un responsable ne peut attribuer q
 
 En configuration de développement, PostgreSQL tourne dans un conteneur Docker. Le volume nommé `nexa-postgres` conserve les données lorsque le serveur ou le conteneur est arrêté. Les données sont stockées sur l’ordinateur où Docker fonctionne ; ce dépôt ne configure pas d’hébergement distant ni de sauvegarde externe.
 
-Les préférences, les liens de raccourci et le carnet de l’équipe sont conservés dans le stockage local du navigateur. Ils ne sont pas synchronisés avec PostgreSQL et ne suivent pas automatiquement l’utilisateur vers un autre navigateur ou appareil. Les aperçus de la page Email sont des exemples statiques.
+Les préférences et les liens de raccourci sont conservés dans le stockage local du navigateur. Ils ne sont pas synchronisés avec PostgreSQL et ne suivent pas automatiquement l’utilisateur vers un autre navigateur ou appareil. L’équipe, elle, est stockée dans PostgreSQL. Si la connexion Gmail est activée, le jeton d’accès est stocké chiffré en base et peut être révoqué en déconnectant Gmail.
 
 Les mots de passe des comptes sont hachés côté serveur avec scrypt. La session utilise un cookie signé `HttpOnly`, valable sept jours et vérifié avec la version de session du compte. La déconnexion et le changement de mot de passe révoquent les anciens cookies. La mise à jour du schéma invalide les cookies émis par les versions précédentes : les comptes existants devront se reconnecter une fois, sans changement de leurs mots de passe. En production, l’API marque ce cookie `Secure` lorsque `NODE_ENV=production` ; la configuration et le déploiement de production restent à mettre en place séparément.
 
@@ -163,6 +163,8 @@ Le fichier `server/.env.example` documente les variables de l’API :
 | `DATABASE_URL`   | `postgresql://postgres:postgres@127.0.0.1:5433/project_dashboard` | Connexion à PostgreSQL publiée par Docker Compose                   |
 | `CLIENT_URL`     | `http://localhost:5173`                                           | Origine de l’interface autorisée par CORS                           |
 | `SESSION_SECRET` | À remplacer                                                       | Secret de signature des sessions, au moins 32 caractères aléatoires |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Vides                                  | Facultatif : connexion Gmail en lecture seule (voir `server/README.md`) |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:3000/api/mail/callback` (commentée)         | Facultatif : URL de retour OAuth de Google                          |
 
 Docker Compose publie PostgreSQL sur le port **5433** de l’ordinateur et utilise le port **5432** à l’intérieur du conteneur. Modifie `DATABASE_URL` si tu changes le port, la base ou les identifiants.
 
@@ -178,6 +180,8 @@ Docker Compose publie PostgreSQL sur le port **5433** de l’ordinateur et utili
 | `docker compose down`                                    | Arrête et retire le conteneur ; le volume de données est conservé  |
 | `npm run build --prefix client`                          | Génère la version de production de l’interface dans `client/dist/` |
 | `npm run lint --prefix client`                           | Lance Oxlint sur l’interface                                       |
+| `npm test --prefix client`                               | Lance les tests de l’interface avec Vitest                         |
+| `npm run format:check`                                   | Vérifie le formatage Prettier                                      |
 | `npm start --prefix server`                              | Lance l’API sans le mode de développement Nodemon                  |
 | `docker compose -f docker-compose.test.yml up -d --wait` | Démarre la base PostgreSQL réservée aux tests                      |
 | `npm test --prefix server`                               | Lance Jest exclusivement sur la base PostgreSQL de test            |
@@ -212,7 +216,13 @@ Toutes les routes de données et de compte nécessitent une session valide, sauf
 | `PATCH /api/tasks/:id`                       | Modifier une tâche                                     |
 | `DELETE /api/tasks/:id`                      | Supprimer une tâche                                    |
 | `GET /api/activity?limit=&before=`           | Historique d’activité paginé (30 par défaut, 100 max)  |
-| `GET/POST /api/team`, `DELETE /api/team/:id` | Carnet d’adresses de l’équipe (sans rôles)             |
+| `GET /api/team`                              | Lister l’équipe avec les projets et rôles partagés     |
+| `POST /api/team`                             | Ajouter un compte Nexa à l’équipe par e-mail           |
+| `DELETE /api/team/:memberId`                 | Retirer une personne de l’équipe                       |
+| `GET /api/mail/status`                       | État de la connexion Gmail                             |
+| `GET /api/mail/connect`, `GET /api/mail/callback` | Connexion OAuth Gmail (facultative)               |
+| `GET /api/mail/messages`                     | Derniers e-mails de la boîte de réception Gmail        |
+| `DELETE /api/mail`                           | Déconnecter Gmail                                      |
 
 Les réponses sont au format JSON. Les requêtes d’authentification et les opérations avec cookie doivent transmettre les identifiants (`credentials: 'include'` côté navigateur).
 
@@ -250,9 +260,9 @@ Les données PostgreSQL restent dans le volume Docker `nexa-postgres` après un 
 │   └── src/                # Pages, composants et styles
 ├── server/                 # API Express et accès PostgreSQL
 │   ├── src/server.js       # Configuration Express et démarrage
-│   ├── src/routes/         # Routes API (auth, équipe, projets, tâches, activité)
+│   ├── src/routes/         # Routes API (auth, équipe, projets, tâches, activité, mail)
 │   ├── src/middleware/     # Authentification par session
-│   ├── src/lib/            # Mots de passe, permissions, activité
+│   ├── src/lib/            # Mots de passe, permissions, activité, Gmail, chiffrement
 │   ├── src/db.js           # Connexion PostgreSQL et exécution des migrations
 │   ├── migrations/         # Migrations SQL versionnées (schema_migrations)
 │   └── .env.example        # Exemple de configuration locale
