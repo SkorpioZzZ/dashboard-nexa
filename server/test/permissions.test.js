@@ -245,6 +245,21 @@ describe('permissions API', () => {
     expect(unassigned.body.person).toBe(users.owner.name)
   })
 
+  test('prevents a manager from downgrading an existing member by re-sharing', async () => {
+    const blocked = await authenticated(
+      users.editor,
+      'post',
+      `/api/projects/${projectIds.shared}/members`
+    ).send({ email: users.admin.email, role: 'lecteur' })
+    expect(blocked.status).toBe(409)
+
+    const { rows } = await pool.query(
+      'SELECT role FROM project_members WHERE project_id=$1 AND member_user_id=$2',
+      [projectIds.shared, users.admin.id]
+    )
+    expect(rows[0].role).toBe('administrateur')
+  })
+
   test('prevents a manager from removing an administrator', async () => {
     const forbidden = await authenticated(
       users.editor,
@@ -285,7 +300,7 @@ describe('permissions API', () => {
     expect(forbiddenMove.status).toBe(403)
 
     await pool.query(
-      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role,can_create_tasks,can_edit_tasks) VALUES($1,$2,$3,$4,true,true)',
+      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role) VALUES($1,$2,$3,$4)',
       [users.owner.id, projectIds.destination, users.contributor.id, 'developpeur']
     )
     const allowedMove = await request(app)

@@ -1,21 +1,31 @@
 const { pool } = require('../db')
 
+const ROLE_PERMISSIONS = {
+  can_view_project: ['lecteur', 'developpeur', 'responsable', 'administrateur'],
+  can_create_tasks: ['developpeur', 'responsable', 'administrateur'],
+  can_edit_tasks: ['developpeur', 'responsable', 'administrateur'],
+  can_delete_tasks: ['responsable', 'administrateur'],
+  can_assign_tasks: ['developpeur', 'responsable', 'administrateur'],
+  can_edit_project: ['responsable', 'administrateur'],
+  can_manage_members: ['responsable', 'administrateur'],
+  can_manage_roles: ['administrateur'],
+  can_delete_project: ['administrateur'],
+}
+
+// Droits effectifs d'un rôle ; le propriétaire du projet les a tous.
+function permissionsFor(role, isOwner = false) {
+  return Object.fromEntries(
+    Object.entries(ROLE_PERMISSIONS).map(([permission, roles]) => [
+      permission,
+      isOwner || roles.includes(role),
+    ])
+  )
+}
+
 async function hasProjectPermission(userId, projectId, permission) {
-  const roles = {
-    can_view_project: ['lecteur', 'developpeur', 'responsable', 'administrateur'],
-    can_create_tasks: ['developpeur', 'responsable', 'administrateur'],
-    can_edit_tasks: ['developpeur', 'responsable', 'administrateur'],
-    can_delete_tasks: ['responsable', 'administrateur'],
-    can_assign_tasks: ['developpeur', 'responsable', 'administrateur'],
-    can_edit_project: ['responsable', 'administrateur'],
-    can_manage_members: ['responsable', 'administrateur'],
-    can_manage_roles: ['administrateur'],
-    can_delete_project: ['administrateur'],
-  }
+  if (!Object.hasOwn(ROLE_PERMISSIONS, permission)) return false
 
-  if (!Object.hasOwn(roles, permission)) return false
-
-  const allowedRoles = roles[permission]
+  const allowedRoles = ROLE_PERMISSIONS[permission]
 
   const { rows } = await pool.query(
     `SELECT (
@@ -34,4 +44,4 @@ async function hasProjectPermission(userId, projectId, permission) {
   return rows[0]?.allowed === true
 }
 
-module.exports = { hasProjectPermission }
+module.exports = { hasProjectPermission, permissionsFor, ROLE_PERMISSIONS }

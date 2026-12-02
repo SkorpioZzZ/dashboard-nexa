@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { Avatar, Header, ProgressBar } from '../components/shared.jsx'
+import { Avatar, Header, ProgressBar, RoleBadge, roleLabels } from '../components/shared.jsx'
 import { displayDate, getProjectProgress } from '../lib/projects.js'
 import { statuses } from '../data/initialData.js'
 import { api } from '../lib/api.js'
@@ -229,13 +229,28 @@ export function ProjectPage({
   }
 
   const isOwner = project?.isOwner === true
-  const canEditTasks =
-    isOwner || ['developpeur', 'responsable', 'administrateur'].includes(project?.role)
-  const canDeleteTasks = isOwner || ['responsable', 'administrateur'].includes(project?.role)
-  const canManageMembers = isOwner || ['responsable', 'administrateur'].includes(project?.role)
-  const canManageRoles = isOwner || project?.role === 'administrateur'
-  const canEditProject = isOwner || ['responsable', 'administrateur'].includes(project?.role)
-  const canDeleteProject = isOwner || project?.role === 'administrateur'
+  // Droits calculés par le serveur (source unique : server/src/lib/permissions.js).
+  const permissions = project?.permissions || {}
+  const canEditTasks = permissions.can_edit_tasks === true
+  const canDeleteTasks = permissions.can_delete_tasks === true
+  const canManageMembers = permissions.can_manage_members === true
+  const canManageRoles = permissions.can_manage_roles === true
+  const canEditProject = permissions.can_edit_project === true
+  const canDeleteProject = permissions.can_delete_project === true
+  const myRole = isOwner ? 'proprietaire' : project?.role
+
+  async function changeMemberRole(memberId, role) {
+    setMemberMessage('')
+    try {
+      await api(`/projects/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      })
+      await onRefresh()
+    } catch (error) {
+      setMemberMessage(error.message)
+    }
+  }
 
   async function moveTask(event) {
     setActiveTaskId(null)
@@ -285,7 +300,8 @@ export function ProjectPage({
           <div className="panel-header">
             <div>
               <p>
-                {project.client || 'Projet'} · {projectTasks.length} tâche(s)
+                {project.client || 'Projet'} · {projectTasks.length} tâche(s) · Votre rôle :{' '}
+                <RoleBadge role={myRole} />
               </p>
               {project.description && (
                 <p className="project-detail-description">{project.description}</p>
@@ -301,14 +317,14 @@ export function ProjectPage({
             </div>
           )}
         </section>
-        {canManageMembers && (
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <h2>Partager le projet</h2>
-                <p>La personne doit déjà avoir un compte Nexa.</p>
-              </div>
+        <section className="panel">
+          <div className="panel-header">
+            <div>
+              <h2>{canManageMembers ? 'Partager le projet' : 'Membres du projet'}</h2>
+              {canManageMembers && <p>La personne doit déjà avoir un compte Nexa.</p>}
             </div>
+          </div>
+          {canManageMembers && (
             <form className="shortcut-form" onSubmit={share}>
               <label>
                 Adresse e-mail
@@ -334,27 +350,42 @@ export function ProjectPage({
               </label>
               <button className="primary-button">Partager</button>
             </form>
-            {memberMessage && <p role="status">{memberMessage}</p>}
-            <div className="project-member-list">
-              {project.members?.map((member) => (
-                <div className="project-member" key={member.id}>
-                  <Avatar
-                    initials={member.name
-                      .split(/\s+/)
-                      .map((part) => part[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
-                  />
-                  <span>
-                    <strong>{member.name}</strong>
-                    <small>{member.role}</small>
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
+          )}
+          {memberMessage && <p role="status">{memberMessage}</p>}
+          <div className="project-member-list">
+            {project.members?.map((member) => (
+              <div className="project-member" key={member.id}>
+                <Avatar
+                  initials={member.name
+                    .split(/\s+/)
+                    .map((part) => part[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()}
+                />
+                <span>
+                  <strong>{member.name}</strong>
+                  {canManageRoles ? (
+                    <select
+                      aria-label={`Rôle de ${member.name}`}
+                      value={member.role}
+                      onChange={(event) => changeMemberRole(member.id, event.target.value)}
+                    >
+                      {['lecteur', 'developpeur', 'responsable', 'administrateur'].map((role) => (
+                        <option key={role} value={role}>
+                          {roleLabels[role]}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <RoleBadge role={member.role} />
+                  )}
+                </span>
+              </div>
+            ))}
+            {!project.members?.length && <p>Aucun membre pour le moment.</p>}
+          </div>
+        </section>
         {canEditTasks && (
           <form className="add-task-form" onSubmit={addTask}>
             <input

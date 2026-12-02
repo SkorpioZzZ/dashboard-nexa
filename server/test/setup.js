@@ -91,15 +91,8 @@ async function resetDatabase() {
     admin: 'administrateur',
   })) {
     await pool.query(
-      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role,can_create_tasks,can_edit_tasks,can_delete_tasks) VALUES($1,$2,$3,$4,$5,$5,$6)',
-      [
-        users.owner.id,
-        projectIds.shared,
-        users[key].id,
-        role,
-        role !== 'lecteur',
-        role === 'responsable' || role === 'administrateur',
-      ]
+      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role) VALUES($1,$2,$3,$4)',
+      [users.owner.id, projectIds.shared, users[key].id, role]
     )
   }
 

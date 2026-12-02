@@ -14,7 +14,13 @@ router.get(
       `SELECT tm.member_user_id AS id,
               u.name,
               u.email,
-              tm.created_at AS "createdAt"
+              tm.created_at AS "createdAt",
+              COALESCE((
+                SELECT json_agg(json_build_object('id', p.id, 'name', p.name, 'role', pm.role) ORDER BY p.name)
+                FROM project_members pm
+                JOIN projects p ON p.user_id = pm.owner_user_id AND p.id = pm.project_id
+                WHERE pm.owner_user_id = tm.owner_user_id AND pm.member_user_id = tm.member_user_id
+              ), '[]'::json) AS projects
        FROM team_members tm
        JOIN users u ON u.id = tm.member_user_id
        WHERE tm.owner_user_id = $1

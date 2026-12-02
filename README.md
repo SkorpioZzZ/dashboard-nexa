@@ -131,15 +131,19 @@ Les préférences générales, l’apparence et les options de notifications son
 
 ## Partage et rôles
 
-Le partage s’effectue depuis la fiche d’un projet, en renseignant l’adresse e-mail d’un compte Nexa existant. Le propriétaire peut retirer les membres et leur attribuer un rôle :
+Le partage s’effectue depuis la fiche d’un projet, en renseignant l’adresse e-mail d’un compte Nexa existant. Chaque membre a un rôle propre au projet, appliqué côté serveur (`server/src/lib/permissions.js`) et affiché en badge dans la liste des membres :
 
-| Rôle         | Autorisations sur les tâches du projet  |
-| ------------ | --------------------------------------- |
-| Lecteur      | Consulter le projet et ses tâches       |
-| Contributeur | Créer et modifier des tâches            |
-| Éditeur      | Créer, modifier et supprimer des tâches |
+| Permission                           | Lecteur | Développeur | Responsable | Administrateur |
+| ------------------------------------ | :-----: | :---------: | :---------: | :------------: |
+| Consulter le projet                  |    ✓    |      ✓      |      ✓      |       ✓        |
+| Créer, modifier, assigner des tâches |         |      ✓      |      ✓      |       ✓        |
+| Supprimer des tâches                 |         |             |      ✓      |       ✓        |
+| Modifier le projet                   |         |             |      ✓      |       ✓        |
+| Partager / retirer des membres       |         |             |      ✓      |       ✓        |
+| Changer les rôles                    |         |             |             |       ✓        |
+| Supprimer le projet                  |         |             |             |       ✓        |
 
-Le propriétaire conserve la gestion du projet et de ses membres. Les projets partagés apparaissent dans l’espace des personnes invitées. L’interface actualise les projets, les tâches et l’activité partagés périodiquement.
+Le propriétaire du projet a tous les droits. Un responsable ne peut attribuer que le rôle Lecteur. Les projets partagés apparaissent dans l’espace des personnes invitées. L’interface actualise les projets, les tâches et l’activité partagés périodiquement.
 
 ## Données et confidentialité locale
 

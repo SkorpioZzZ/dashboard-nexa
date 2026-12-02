@@ -51,3 +51,21 @@ describe('team API', () => {
     expect(unknown.status).toBe(404)
   })
 })
+
+describe('rôles dans l’équipe', () => {
+  test('liste les projets partagés avec le rôle du membre', async () => {
+    const { users, projectIds, password } = require('./setup')
+    const request = require('supertest')
+    const app = require('../src/server')
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: users.owner.email, password })
+    const cookie = login.headers['set-cookie'][0].split(';')[0]
+    await request(app).post('/api/team').set('Cookie', cookie).send({ email: users.reader.email })
+    const res = await request(app).get('/api/team').set('Cookie', cookie)
+    const member = res.body.find(({ id }) => id === users.reader.id)
+    expect(member.projects).toEqual([
+      expect.objectContaining({ id: projectIds.shared, role: 'lecteur' }),
+    ])
+  })
+})

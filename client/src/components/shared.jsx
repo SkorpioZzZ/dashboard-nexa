@@ -175,6 +175,18 @@ export function Avatar({ initials, color = 'lilac' }) {
   return <span className={`avatar avatar-${color}`}>{initials}</span>
 }
 
+export const roleLabels = {
+  proprietaire: 'Propriétaire',
+  administrateur: 'Administrateur',
+  responsable: 'Responsable',
+  developpeur: 'Développeur',
+  lecteur: 'Lecteur',
+}
+
+export function RoleBadge({ role }) {
+  return <span className={`role-badge role-${role}`}>{roleLabels[role] || role}</span>
+}
+
 function formatActivityTime(value) {
   const timestamp = new Date(value)
   const seconds = Math.max(0, Math.floor((Date.now() - timestamp.getTime()) / 1000))

@@ -583,3 +583,59 @@
   color: var(--ink);
   font: 400 11px 'DM Sans';
 }
+
+.role-badge {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  background: #eceaf5;
+  color: #4b4670;
+}
+.role-proprietaire {
+  background: #fde8c8;
+  color: #8a5200;
+}
+.role-administrateur {
+  background: #f9d6dc;
+  color: #99283f;
+}
+.role-responsable {
+  background: #dcd6f8;
+  color: #4a3aa8;
+}
+.role-developpeur {
+  background: #d3ebf7;
+  color: #1d6385;
+}
+.role-lecteur {
+  background: #e6e9ee;
+  color: #566070;
+}
+.project-member select {
+  font-size: 10px;
+  max-width: 100%;
+}
+
+.team-roles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.team-roles li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.team-roles li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

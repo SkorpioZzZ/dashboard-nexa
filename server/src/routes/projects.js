@@ -4,7 +4,7 @@ const { z } = require('zod')
 const { pool, withTransaction } = require('../db')
 const { asyncRoute } = require('../lib/http')
 const { recordActivity } = require('../lib/activity')
-const { hasProjectPermission } = require('../lib/permissions')
+const { hasProjectPermission, permissionsFor } = require('../lib/permissions')
 const { requireAuth } = require('../middleware/auth')
 
 const router = express.Router()
@@ -26,7 +26,7 @@ const projectPatchInput = z.object({
   color: z.string().max(32).optional(),
 })
 
-const projectRole =z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
+const projectRole = z.enum(['lecteur', 'developpeur', 'responsable', 'administrateur'])
 
 router.get(
   '/',
@@ -38,7 +38,12 @@ router.get(
     FROM projects p LEFT JOIN project_members my ON my.owner_user_id=p.user_id AND my.project_id=p.id AND my.member_user_id=$1 WHERE p.user_id=$1 OR my.member_user_id=$1 ORDER BY p.created_at,p.id`,
       [req.userId]
     )
-    res.json(rows)
+    res.json(
+      rows.map((project) => ({
+        ...project,
+        permissions: permissionsFor(project.role, project.isOwner),
+      }))
+    )
   })
 )
 router.post(
@@ -218,17 +223,24 @@ router.post(
         .json({ error: 'Aucun compte Nexa ne correspond à cette adresse e-mail.' })
     if (user.rows[0].id === req.userId)
       return res.status(400).json({ error: 'Vous êtes déjà propriétaire de ce projet.' })
+    // Un membre existant ne peut être modifié que via PATCH (droit can_manage_roles) : sans cela,
+    // un responsable pourrait rétrograder un administrateur en le « repartageant ».
+    const existing = await pool.query(
+      'SELECT 1 FROM project_members WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3',
+      [project.rows[0].user_id, req.params.id, user.rows[0].id]
+    )
+    if (
+      existing.rowCount &&
+      !(await hasProjectPermission(req.userId, req.params.id, 'can_manage_roles'))
+    ) {
+      return res.status(409).json({
+        error:
+          'Cette personne a déjà accès au projet. Seul un Administrateur peut changer son rôle.',
+      })
+    }
     await pool.query(
-      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role,can_create_tasks,can_edit_tasks,can_delete_tasks) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (owner_user_id,project_id,member_user_id) DO UPDATE SET role=$4,can_create_tasks=$5,can_edit_tasks=$6,can_delete_tasks=$7',
-      [
-        project.rows[0].user_id,
-        req.params.id,
-        user.rows[0].id,
-        input.data.role,
-        input.data.role !== 'lecteur',
-        input.data.role !== 'lecteur',
-        ['responsable', 'administrateur'].includes(input.data.role),
-      ]
+      'INSERT INTO project_members(owner_user_id,project_id,member_user_id,role) VALUES($1,$2,$3,$4) ON CONFLICT (owner_user_id,project_id,member_user_id) DO UPDATE SET role=$4',
+      [project.rows[0].user_id, req.params.id, user.rows[0].id, input.data.role]
     )
     res.status(201).json({ ...user.rows[0], role: input.data.role })
   })
@@ -253,15 +265,8 @@ router.patch(
     if (!project.rowCount) return res.status(404).json({ error: 'Projet introuvable.' })
 
     const { rows } = await pool.query(
-      'UPDATE project_members SET role=$4,can_create_tasks=$5,can_edit_tasks=$5,can_delete_tasks=$6 WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3 RETURNING role',
-      [
-        project.rows[0].user_id,
-        req.params.id,
-        memberId.data,
-        input.data.role,
-        input.data.role !== 'lecteur',
-        ['responsable', 'administrateur'].includes(input.data.role),
-      ]
+      'UPDATE project_members SET role=$4 WHERE owner_user_id=$1 AND project_id=$2 AND member_user_id=$3 RETURNING role',
+      [project.rows[0].user_id, req.params.id, memberId.data, input.data.role]
     )
     if (!rows[0]) return res.status(404).json({ error: 'Membre du projet introuvable.' })
     res.json(rows[0])

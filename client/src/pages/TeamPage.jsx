@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Avatar, Header } from '../components/shared.jsx'
+import { Avatar, Header, RoleBadge } from '../components/shared.jsx'
 import { api } from '../lib/api.js'
 
 export function TeamPage() {
@@ -137,6 +137,19 @@ export function TeamPage() {
                   <h2>{member.name}</h2>
 
                   <a href={`mailto:${member.email}`}>{member.email}</a>
+
+                  <ul className="team-roles" aria-label={`Rôles de ${member.name}`}>
+                    {member.projects?.length ? (
+                      member.projects.map((project) => (
+                        <li key={project.id}>
+                          <span>{project.name}</span>
+                          <RoleBadge role={project.role} />
+                        </li>
+                      ))
+                    ) : (
+                      <li>Aucun projet partagé</li>
+                    )}
+                  </ul>
 
                   <button
                     className="team-remove-button"
