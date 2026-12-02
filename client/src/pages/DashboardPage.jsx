@@ -10,9 +10,9 @@ import {
   TaskTable,
 } from '../components/shared.jsx'
 import { ProjectForm } from '../components/ProjectForm.jsx'
-import { developmentApps, recentEmails } from '../data/initialData.js'
+import { developmentApps, recentEmails, statuses } from '../data/initialData.js'
+import { dateOffset, getProjectsWithProgress } from '../lib/projects.js'
 import { useMail } from '../hooks/useMail.js'
-import { getProjectsWithProgress } from '../lib/projects.js'
 
 // Tableau de bord (ou page « Activité » avec `showAllActivity`) : statistiques, projets en cours, activité.
 export function DashboardPage({
@@ -32,6 +32,20 @@ export function DashboardPage({
   const calculatedProjects = getProjectsWithProgress(projects, tasks)
   const completedProjects = calculatedProjects.filter((project) => project.status === 'Terminé')
   const completedTasks = tasks.filter((task) => task.status === 'Terminé').length
+  const activeProjects = calculatedProjects.filter((project) => project.status !== 'Terminé')
+  const completionRate = tasks.length ? Math.round((completedTasks / tasks.length) * 100) : 0
+  const today = dateOffset(0)
+  const nextWeek = dateOffset(7)
+  const overdueTasks = tasks.filter(
+    (task) => task.due && task.due < today && task.status !== 'Terminé'
+  )
+  const upcomingTasks = tasks.filter(
+    (task) => task.due && task.due >= today && task.due <= nextWeek && task.status !== 'Terminé'
+  )
+  const statusSummary = statuses.map((status) => ({
+    status,
+    count: tasks.filter((task) => task.status === status).length,
+  }))
   // Nom affiché dans l'accueil, avec plusieurs solutions de repli.
   const displayName =
     user?.name?.trim() ||
@@ -63,24 +77,81 @@ export function DashboardPage({
       />
       <main className="page-content">
         {!showAllActivity && (
-          <section className="stats-grid dashboard-stats">
-            <StatCard
-              to="/projets"
-              label="Projets terminés"
-              value={completedProjects.length}
-              note="projets complétés"
-              icon="folder"
-              tone="purple"
-            />
-            <StatCard
-              to="/taches"
-              label="Tâches terminées"
-              value={`${completedTasks}/${tasks.length}`}
-              note="tâches complétées"
-              icon="check"
-              tone="green"
-            />
-          </section>
+          <div className="dashboard-insights">
+            <section className="stats-grid dashboard-stats" aria-label="Indicateurs des projets">
+              <StatCard
+                to="/projets"
+                label="Projets actifs"
+                value={activeProjects.length}
+                note={`${completedProjects.length} projet(s) terminé(s)`}
+                icon="folder"
+                tone="purple"
+              />
+              <StatCard
+                to="/taches"
+                label="Tâches terminées"
+                value={`${completionRate}%`}
+                note={`${completedTasks} sur ${tasks.length}`}
+                icon="check"
+                tone="green"
+              />
+              <StatCard
+                to="/taches"
+                label="En retard"
+                value={overdueTasks.length}
+                note="tâche(s) à traiter"
+                icon="calendar"
+                tone="orange"
+              />
+              <StatCard
+                to="/calendrier"
+                label="À venir · 7 jours"
+                value={upcomingTasks.length}
+                note="échéance(s) non terminée(s)"
+                icon="calendar"
+                tone="blue"
+              />
+            </section>
+            <section className="panel status-distribution" aria-labelledby="status-chart-title">
+              <div>
+                <h2 id="status-chart-title">Répartition des tâches</h2>
+                <p>État actuel de l’ensemble des projets.</p>
+              </div>
+              {tasks.length ? (
+                <>
+                  <div
+                    className="status-chart-bar"
+                    role="img"
+                    aria-label={statusSummary
+                      .map(({ status, count }) => `${count} ${status.toLowerCase()}`)
+                      .join(', ')}
+                  >
+                    {statusSummary.map(
+                      ({ status, count }, index) =>
+                        count > 0 && (
+                          <span
+                            key={status}
+                            className={`status-chart-segment status-chart-segment-${index}`}
+                            style={{ flexGrow: count }}
+                          />
+                        )
+                    )}
+                  </div>
+                  <ul className="status-chart-legend">
+                    {statusSummary.map(({ status, count }, index) => (
+                      <li key={status}>
+                        <span className={`status-chart-dot status-chart-dot-${index}`} />
+                        <span>{status}</span>
+                        <strong>{count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="analytics-empty">Ajoutez des tâches pour voir leur répartition.</p>
+              )}
+            </section>
+          </div>
         )}
         <section className="panel project-panel">
           <div className="panel-header">
@@ -101,7 +172,7 @@ export function DashboardPage({
               {activity.length ? (
                 <ActivityRows activity={activity} />
               ) : (
-                <p>Aucune activité pour le moment.</p>
+                <p className="activity-empty">L’activité de vos projets apparaîtra ici.</p>
               )}
               {hasMoreActivity && (
                 <button className="secondary-button" type="button" onClick={onLoadMoreActivity}>
@@ -140,7 +211,18 @@ export function DashboardPage({
                   </div>
                 ))}
               {!calculatedProjects.some((project) => project.status !== 'Terminé') && (
-                <p className="dashboard-empty">Aucun projet en cours.</p>
+                <div className="dashboard-empty">
+                  <p>Aucun projet en cours pour le moment.</p>
+                  {onCreateProject && (
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => setProjectModalOpen(true)}
+                    >
+                      {projects.length ? 'Créer un nouveau projet' : 'Créer votre premier projet'} →
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -174,7 +256,7 @@ export function DashboardPage({
                   {activity.length ? (
                     <ActivityRows activity={activity.slice(0, 4)} />
                   ) : (
-                    <p>Aucune activité pour le moment.</p>
+                    <p className="activity-empty">L’activité de vos projets apparaîtra ici.</p>
                   )}
                 </div>
               </section>

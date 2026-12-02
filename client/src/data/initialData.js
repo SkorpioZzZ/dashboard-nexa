@@ -20,6 +20,7 @@ export const developmentApps = [
 export const navItems = [
   { to: '/', label: 'Vue d’ensemble', icon: 'grid', end: true }, { to: '/projets', label: 'Projets', icon: 'folder' },
   { to: '/taches', label: 'Tâches', icon: 'check-square' }, { to: '/equipe', label: 'Équipe', icon: 'users' },
+  { to: '/quiz', label: 'Quiz & pauses', icon: 'quiz' },
   { to: '/calendrier', label: 'Calendrier', icon: 'calendar' }, { to: '/email', label: 'Email', icon: 'mail' },
   { to: '/raccourcis', label: 'Raccourcis', icon: 'external' },
   { to: '/activite', label: 'Historique', icon: 'history' },

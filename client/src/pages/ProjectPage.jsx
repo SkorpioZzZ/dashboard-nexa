@@ -3,6 +3,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom'
 import { Avatar, Header, ProgressBar, RoleBadge, roleLabels } from '../components/shared.jsx'
 import { displayDate, getProjectProgress } from '../lib/projects.js'
 import { statuses } from '../data/initialData.js'
+import { getProjectColor, projectColors } from '../lib/colors.js'
 import { api } from '../lib/api.js'
 import {
   DndContext,
@@ -38,6 +39,7 @@ function TaskCardBody({ task }) {
 // Carte de tâche déplaçable (glisser-déposer) avec statut et actions.
 function KanbanTaskCard({
   task,
+  projectColor,
   canEditTasks,
   canDeleteTasks,
   onUpdateTask,
@@ -53,9 +55,9 @@ function KanbanTaskCard({
   return (
     <article
       ref={setNodeRef}
-      className={`kanban-card${pending ? ' saving' : ''}${isDragging ? ' dragging' : ''}${
-        canEditTasks ? ' draggable' : ''
-      }`}
+      className={`kanban-card project-tone-${projectColor}${pending ? ' saving' : ''}${
+        isDragging ? ' dragging' : ''
+      }${canEditTasks ? ' draggable' : ''}`}
       {...attributes}
       {...listeners}
     >
@@ -141,6 +143,7 @@ export function ProjectPage({
   onUpdateProject,
   onDeleteProject,
   onRefresh,
+  isDemo = false,
 }) {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -155,7 +158,12 @@ export function ProjectPage({
   const [pendingTaskId, setPendingTaskId] = useState(null)
   const [activeTaskId, setActiveTaskId] = useState(null)
   const [isManageModalOpen, setManageModalOpen] = useState(false)
-  const [projectForm, setProjectForm] = useState({ name: '', client: '', description: '' })
+  const [projectForm, setProjectForm] = useState({
+    name: '',
+    client: '',
+    description: '',
+    color: 'purple',
+  })
   const [projectFormError, setProjectFormError] = useState('')
   // Le glisser-déposer démarre après 6 px de mouvement (pour ne pas bloquer les clics) ; clavier aussi.
   const sensors = useSensors(
@@ -202,6 +210,7 @@ export function ProjectPage({
       name: project.name || '',
       client: project.client || '',
       description: project.description || '',
+      color: getProjectColor(project.color),
     })
     setProjectFormError('')
     setManageModalOpen(true)
@@ -214,6 +223,7 @@ export function ProjectPage({
       name: projectForm.name.trim(),
       client: projectForm.client.trim(),
       description: projectForm.description.trim(),
+      color: projectForm.color,
     })
     if (!result) {
       setProjectFormError('Le projet n’a pas été modifié. Réessayez.')
@@ -241,10 +251,21 @@ export function ProjectPage({
 
   const isOwner = project?.isOwner === true
   // Droits calculés par le serveur (source unique : server/src/lib/permissions.js).
-  const permissions = project?.permissions || {}
+  const permissions =
+    project?.permissions ||
+    (isOwner
+      ? {
+          can_edit_tasks: true,
+          can_delete_tasks: true,
+          can_edit_project: true,
+          can_delete_project: true,
+          can_manage_members: true,
+          can_manage_roles: true,
+        }
+      : {})
   const canEditTasks = permissions.can_edit_tasks === true
   const canDeleteTasks = permissions.can_delete_tasks === true
-  const canManageMembers = permissions.can_manage_members === true
+  const canManageMembers = !isDemo && permissions.can_manage_members === true
   const canManageRoles = permissions.can_manage_roles === true
   const canEditProject = permissions.can_edit_project === true
   const canDeleteProject = permissions.can_delete_project === true
@@ -293,6 +314,7 @@ export function ProjectPage({
               <KanbanTaskCard
                 key={task.id}
                 task={task}
+                projectColor={getProjectColor(project.color)}
                 canEditTasks={canEditTasks}
                 canDeleteTasks={canDeleteTasks}
                 onUpdateTask={onUpdateTask}
@@ -309,8 +331,8 @@ export function ProjectPage({
   return (
     <>
       <Header eyebrow="PROJET" title={project.name} />
-      <main className="page-content project-page">
-        <section className="panel">
+      <main className={`page-content project-page project-tone-${getProjectColor(project.color)}`}>
+        <section className="panel project-overview-card">
           <div className="panel-header">
             <div>
               <p>
@@ -320,7 +342,10 @@ export function ProjectPage({
               {project.description && (
                 <p className="project-detail-description">{project.description}</p>
               )}
-              <ProgressBar value={getProjectProgress(id, tasks)} color={project.color} />
+              <ProgressBar
+                value={getProjectProgress(id, tasks)}
+                color={getProjectColor(project.color)}
+              />
             </div>
           </div>
           {canEditProject && (
@@ -331,6 +356,12 @@ export function ProjectPage({
             </div>
           )}
         </section>
+        {isDemo && (
+          <p className="demo-inline-note">
+            Le partage de projets est disponible avec un compte Nexa. Ici, vos changements restent
+            dans cette démo.
+          </p>
+        )}
         <section className="panel">
           <div className="panel-header">
             <div>
@@ -491,6 +522,21 @@ export function ProjectPage({
                   rows="4"
                   maxLength="2000"
                 />
+              </label>
+              <label>
+                Couleur du projet
+                <select
+                  value={projectForm.color}
+                  onChange={(event) =>
+                    setProjectForm({ ...projectForm, color: event.target.value })
+                  }
+                >
+                  {projectColors.map((option) => (
+                    <option value={option.value} key={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
               </label>
               {projectFormError && (
                 <p className="project-form-error" role="alert">

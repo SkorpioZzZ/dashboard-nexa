@@ -2,7 +2,10 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { Pool } = require('pg')
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL })
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  connectionTimeoutMillis: 5000,
+})
 
 const MIGRATIONS_DIR = path.join(__dirname, '../migrations')
 // Verrou consultatif : évite que deux instances migrent la base en même temps.

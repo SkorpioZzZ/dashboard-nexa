@@ -73,6 +73,53 @@ it('shares a project using the selected permission role', async () => {
   expect(onRefresh).toHaveBeenCalledOnce()
 })
 
+it('saves the selected color when updating a project', async () => {
+  const onUpdateProject = vi.fn().mockResolvedValue({ id: 'project-1' })
+  render(
+    <MemoryRouter initialEntries={['/projets/project-1']}>
+      <Routes>
+        <Route
+          path="/projets/:id"
+          element={
+            <ProjectPage
+              projects={[
+                {
+                  id: 'project-1',
+                  name: 'Projet Nexa',
+                  client: 'Nexa',
+                  color: 'orange',
+                  isOwner: true,
+                  members: [],
+                },
+              ]}
+              tasks={[]}
+              onCreateTask={vi.fn()}
+              onUpdateTask={vi.fn()}
+              onDeleteTask={vi.fn()}
+              onUpdateProject={onUpdateProject}
+              onDeleteProject={vi.fn()}
+              onRefresh={vi.fn()}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'Gérer le projet' }))
+  fireEvent.change(screen.getByLabelText('Couleur du projet'), { target: { value: 'pink' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+  await waitFor(() => {
+    expect(onUpdateProject).toHaveBeenCalledWith('project-1', {
+      name: 'Projet Nexa',
+      client: 'Nexa',
+      description: '',
+      color: 'pink',
+    })
+  })
+})
+
 it('keeps the keyboard-accessible status selector and does not render it for a reader', () => {
   const task = {
     id: 'task-1',

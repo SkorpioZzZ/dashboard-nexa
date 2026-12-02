@@ -34,6 +34,7 @@ app.use('/api/projects', require('./routes/projects'))
 app.use('/api/activity', require('./routes/activity'))
 app.use('/api/mail', require('./routes/mail'))
 app.use('/api/tasks', require('./routes/tasks'))
+app.use('/api/quizzes', require('./routes/quizzes'))
 
 // Sert le front compilé ; toute URL hors /api renvoie index.html (routage côté React).
 const clientDist = path.join(__dirname, '../../client/dist')
@@ -51,6 +52,18 @@ app.use((error, req, res, next) => {
   console.error(error)
   if (error.code === '23503')
     return res.status(400).json({ error: 'Le projet associé est introuvable.' })
+  if (
+    error.code?.startsWith('08') ||
+    ['53300', '57P01', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH'].includes(
+      error.code
+    ) ||
+    error.message === 'timeout exceeded when trying to connect'
+  ) {
+    return res.status(503).json({
+      error:
+        'La base de données est temporairement indisponible. Vérifiez PostgreSQL puis réessayez.',
+    })
+  }
   res.status(500).json({ error: 'Une erreur serveur est survenue.' })
 })
 
@@ -71,7 +84,7 @@ if (require.main === module) {
       process.on('SIGTERM', shutdown)
       process.on('SIGINT', shutdown)
     })
-    .catch((error) => {
+    .catch(() => {
       console.error(
         'Connexion ou initialisation PostgreSQL impossible. Vérifie la configuration locale.'
       )

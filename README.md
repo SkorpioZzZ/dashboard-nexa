@@ -24,6 +24,7 @@ L’application est composée d’une interface React/Vite, d’une API Node.js/
 ## Fonctionnalités
 
 - Création de compte, connexion et déconnexion.
+- Mode démo interactif avec projets et tâches d’exemple, sans création de compte.
 - Gestion du profil, changement de mot de passe et suppression du compte.
 - Création, modification, suppression et partage de projets.
 - Création, modification, suppression et déplacement des tâches entre les colonnes Kanban.
@@ -32,6 +33,7 @@ L’application est composée d’une interface React/Vite, d’une API Node.js/
 - Liste des tâches et filtres pour les tâches terminées ou en retard.
 - Calendrier des échéances de projets et de tâches.
 - Historique des activités sur les projets et les tâches.
+- Quiz individuels chronométrés, avec catégories, score personnel et classement hebdomadaire.
 - Préférences d’affichage, paramètres de compte et raccourcis personnalisés.
 
 ## Prérequis
@@ -97,7 +99,7 @@ Sur la page d’accueil, sélectionne **Nouveau sur Nexa ? Créer un compte**, p
 - une adresse e-mail ;
 - un mot de passe d’au moins 8 caractères.
 
-L’adresse e-mail et le nom d’utilisateur doivent être uniques. Lors des prochaines visites, connecte-toi avec l’adresse e-mail et le mot de passe du compte. Aucun compte ou mot de passe de démonstration n’est fourni.
+L’adresse e-mail et le nom d’utilisateur doivent être uniques. Lors des prochaines visites, connecte-toi avec l’adresse e-mail et le mot de passe du compte. Aucun identifiant de démonstration n’est fourni ; utilise **Explorer la démo** pour découvrir un espace fictif sans créer de compte.
 
 Pour te déconnecter, utilise le bouton de déconnexion dans la navigation. Pour changer ton mot de passe ou supprimer ton compte, ouvre **Paramètres → Compte**. La suppression d’un compte nécessite le mot de passe et la saisie de `SUPPRIMER` ; elle supprime aussi ses projets, tâches et accès partagés.
 
@@ -106,6 +108,10 @@ Pour te déconnecter, utilise le bouton de déconnexion dans la navigation. Pour
 ### Vue d’ensemble
 
 La page **Vue d’ensemble** affiche les indicateurs des projets et des tâches, les projets suivis, les tâches à venir, l’activité récente et les raccourcis disponibles.
+
+Depuis l’écran de connexion, **Explorer la démo** ouvre un espace fictif sans compte. Les projets et les tâches de démonstration peuvent être modifiés pendant la visite, mais ces changements ne sont pas enregistrés et disparaissent en quittant la démo. Le quiz peut aussi être essayé ; son score reste local et n’est pas ajouté au classement. Le partage de projets et le classement des quiz nécessitent un compte.
+
+Les indicateurs du tableau de bord sont calculés depuis les projets et tâches affichés : projets actifs, taux de tâches terminées, retards, échéances à venir et répartition par statut.
 
 ### Projets
 
@@ -124,6 +130,10 @@ Le **Calendrier** rassemble les échéances des projets et des tâches. Les pré
 - **Équipe** liste les comptes Nexa que tu ajoutes par adresse e-mail (le compte doit exister). Elle est enregistrée dans PostgreSQL et indique, pour chaque personne, les projets partagés avec elle et son rôle dans chacun. Ajouter quelqu’un à l’équipe ne lui donne pas accès à tes projets : le partage se fait depuis la fiche du projet.
 - **Email** affiche des e-mails de démonstration. Si la connexion Gmail optionnelle est configurée (voir `server/README.md`), elle affiche la boîte de réception Gmail connectée, en lecture seule.
 - **Raccourcis** ouvre des liens web, avec quelques raccourcis proposés par défaut. Les raccourcis ajoutés ou retirés sont conservés dans le navigateur.
+
+### Quiz et classement
+
+Dans **Quiz & pauses**, choisis une catégorie et réponds à cinq questions en trois minutes. Chaque bonne réponse rapporte 100 points. Le classement hebdomadaire conserve le meilleur score de chaque compte ; en cas d’égalité, la partie la plus rapide est mieux classée.
 
 ### Paramètres
 
@@ -194,35 +204,39 @@ Pour arrêter l’ensemble des processus lancés par `npm run dev`, fais **Ctrl+
 
 Toutes les routes de données et de compte nécessitent une session valide, sauf l’inscription, la connexion et la vérification de santé.
 
-| Méthode et route                             | Usage                                                  |
-| -------------------------------------------- | ------------------------------------------------------ |
-| `GET /api/health`                            | Vérifier que l’API répond                              |
-| `POST /api/auth/register`                    | Créer un compte                                        |
-| `POST /api/auth/login`                       | Ouvrir une session                                     |
-| `GET /api/auth/me`                           | Lire le compte connecté                                |
-| `POST /api/auth/logout`                      | Fermer la session                                      |
-| `PATCH /api/auth/profile`                    | Modifier le profil                                     |
-| `POST /api/auth/change-password`             | Changer le mot de passe                                |
-| `DELETE /api/auth/account`                   | Supprimer le compte après vérification du mot de passe |
-| `GET /api/projects`                          | Lister les projets accessibles                         |
-| `POST /api/projects`                         | Créer un projet                                        |
-| `PATCH /api/projects/:id`                    | Modifier un projet                                     |
-| `DELETE /api/projects/:id`                   | Supprimer un projet                                    |
-| `POST /api/projects/:id/members`             | Partager un projet avec un compte existant             |
-| `PATCH /api/projects/:id/members/:memberId`  | Modifier le rôle d’un membre                           |
-| `DELETE /api/projects/:id/members/:memberId` | Retirer un membre                                      |
-| `GET /api/tasks`                             | Lister les tâches accessibles                          |
-| `POST /api/tasks`                            | Créer une tâche                                        |
-| `PATCH /api/tasks/:id`                       | Modifier une tâche                                     |
-| `DELETE /api/tasks/:id`                      | Supprimer une tâche                                    |
-| `GET /api/activity?limit=&before=`           | Historique d’activité paginé (30 par défaut, 100 max)  |
-| `GET /api/team`                              | Lister l’équipe avec les projets et rôles partagés     |
-| `POST /api/team`                             | Ajouter un compte Nexa à l’équipe par e-mail           |
-| `DELETE /api/team/:memberId`                 | Retirer une personne de l’équipe                       |
-| `GET /api/mail/status`                       | État de la connexion Gmail                             |
-| `GET /api/mail/connect`, `GET /api/mail/callback` | Connexion OAuth Gmail (facultative)               |
-| `GET /api/mail/messages`                     | Derniers e-mails de la boîte de réception Gmail        |
-| `DELETE /api/mail`                           | Déconnecter Gmail                                      |
+| Méthode et route | Usage |
+| --- | --- |
+| `GET /api/health` | Vérifier que l’API répond |
+| `POST /api/auth/register` | Créer un compte |
+| `POST /api/auth/login` | Ouvrir une session |
+| `GET /api/auth/me` | Lire le compte connecté |
+| `POST /api/auth/logout` | Fermer la session |
+| `PATCH /api/auth/profile` | Modifier le profil |
+| `POST /api/auth/change-password` | Changer le mot de passe |
+| `DELETE /api/auth/account` | Supprimer le compte après vérification du mot de passe |
+| `GET /api/projects` | Lister les projets accessibles |
+| `POST /api/projects` | Créer un projet |
+| `PATCH /api/projects/:id` | Modifier un projet |
+| `DELETE /api/projects/:id` | Supprimer un projet |
+| `POST /api/projects/:id/members` | Partager un projet avec un compte existant |
+| `PATCH /api/projects/:id/members/:memberId` | Modifier le rôle d’un membre |
+| `DELETE /api/projects/:id/members/:memberId` | Retirer un membre |
+| `GET /api/tasks` | Lister les tâches accessibles |
+| `POST /api/tasks` | Créer une tâche |
+| `PATCH /api/tasks/:id` | Modifier une tâche |
+| `DELETE /api/tasks/:id` | Supprimer une tâche |
+| `GET /api/activity` | Consulter l’historique d’activité |
+| `GET /api/quizzes` | Lister les catégories de quiz |
+| `GET /api/quizzes/leaderboard` | Consulter le classement hebdomadaire |
+| `POST /api/quizzes/attempts` | Démarrer une partie |
+| `POST /api/quizzes/attempts/:id/submit` | Envoyer les réponses et enregistrer le score |
+| `GET /api/team` | Lister l’équipe avec les projets et rôles partagés |
+| `POST /api/team` | Ajouter un compte Nexa à l’équipe par e-mail |
+| `DELETE /api/team/:memberId` | Retirer une personne de l’équipe |
+| `GET /api/mail/status` | État de la connexion Gmail |
+| `GET /api/mail/connect`, `GET /api/mail/callback` | Connexion OAuth Gmail (facultative) |
+| `GET /api/mail/messages` | Derniers e-mails de la boîte de réception Gmail |
+| `DELETE /api/mail` | Déconnecter Gmail |
 
 Les réponses sont au format JSON. Les requêtes d’authentification et les opérations avec cookie doivent transmettre les identifiants (`credentials: 'include'` côté navigateur).
 

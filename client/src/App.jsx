@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { api } from './lib/api.js'
 import { readSaved } from './lib/storage.js'
+import { colorThemes } from './lib/colors.js'
 import { useWorkspaceData } from './hooks/useWorkspaceData.js'
+import { demoUser } from './data/demoWorkspace.js'
 import { Sidebar } from './components/shared.jsx'
 import { ToastProvider } from './components/Toasts.jsx'
 import { useToast } from './components/toastContext.js'
@@ -12,6 +14,7 @@ import { DashboardPage } from './pages/DashboardPage.jsx'
 import { EmailPage } from './pages/EmailPage.jsx'
 import { ProjectPage } from './pages/ProjectPage.jsx'
 import { ProjectsPage } from './pages/ProjectsPage.jsx'
+import { QuizPage } from './pages/QuizPage.jsx'
 import { SettingsPage } from './pages/SettingsPage.jsx'
 import { ShortcutsPage } from './pages/ShortcutsPage.jsx'
 import { TasksPage } from './pages/TasksPage.jsx'
@@ -19,6 +22,7 @@ import { TeamPage } from './pages/TeamPage.jsx'
 import './App.css'
 import './kanban.css'
 import './management.css'
+import './quizzes.css'
 
 // Écran affiché pendant la vérification de la session.
 function LoadingScreen() {
@@ -34,6 +38,11 @@ function AppContent() {
   const { notify } = useToast()
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const [isDemo, setIsDemo] = useState(false)
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = readSaved('nexa-settings', {}).preferences?.theme
+    return colorThemes.some((option) => option.value === savedTheme) ? savedTheme : 'violet'
+  })
   const {
     projects,
     tasks,
@@ -42,13 +51,18 @@ function AppContent() {
     loadMoreActivity,
     refreshWorkspace,
     clearWorkspace,
+    startDemoWorkspace,
     createProject,
     updateProject,
     deleteProject,
     createTask,
     updateTask,
     deleteTask,
-  } = useWorkspaceData({ notify })
+  } = useWorkspaceData({ demo: isDemo, notify })
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   // Au démarrage : demande au serveur si l'utilisateur est déjà connecté, puis charge ses données.
   useEffect(() => {
@@ -79,14 +93,25 @@ function AppContent() {
 
   // Déconnexion : ferme la session et vide les données.
   const signOut = async () => {
-    await api('/auth/logout', { method: 'POST' })
+    if (!isDemo) await api('/auth/logout', { method: 'POST' })
     setUser(null)
+    setIsDemo(false)
     clearWorkspace()
   }
 
   // Pas prêt → chargement ; pas connecté → page de connexion.
   if (!ready) return <LoadingScreen />
-  if (!user) return <AuthPage onSubmit={signIn} />
+  if (!user)
+    return (
+      <AuthPage
+        onSubmit={signIn}
+        onDemo={() => {
+          startDemoWorkspace()
+          setIsDemo(true)
+          setUser(demoUser)
+        }}
+      />
+    )
 
   // Réglages enregistrés dans le navigateur (ex. page d'accueil par défaut).
   const settings = {
@@ -101,8 +126,26 @@ function AppContent() {
   return (
     <BrowserRouter>
       <div className="app-shell">
-        <Sidebar user={user} onLogout={() => signOut().catch((error) => notify(error.message))} />
+        <Sidebar
+          user={user}
+          isDemo={isDemo}
+          onLogout={() => signOut().catch((error) => notify(error.message))}
+        />
         <div className="main-area">
+          {isDemo && (
+            <aside className="demo-session-banner">
+              <span>
+                <strong>Mode démo</strong>
+                <span>
+                  {' '}
+                  Espace fictif · les modifications aux projets et tâches ne sont pas enregistrées.
+                </span>
+              </span>
+              <button type="button" className="text-link" onClick={() => signOut()}>
+                Quitter la démo
+              </button>
+            </aside>
+          )}
           <Routes>
             <Route
               path="/"
@@ -131,6 +174,7 @@ function AppContent() {
                 <ProjectPage
                   projects={projects}
                   tasks={tasks}
+                  isDemo={isDemo}
                   onCreateTask={createTask}
                   onUpdateTask={updateTask}
                   onDeleteTask={deleteTask}
@@ -155,6 +199,7 @@ function AppContent() {
               }
             />
             <Route path="/equipe" element={<TeamPage />} />
+            <Route path="/quiz" element={<QuizPage user={user} demo={isDemo} />} />
             <Route
               path="/calendrier"
               element={<CalendarPage projects={projects} tasks={tasks} />}
@@ -166,6 +211,8 @@ function AppContent() {
               element={
                 <SettingsPage
                   user={user}
+                  demo={isDemo}
+                  onThemeChange={setTheme}
                   onUserUpdated={setUser}
                   onAccountDeleted={() => setUser(null)}
                 />

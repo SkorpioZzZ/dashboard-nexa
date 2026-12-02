@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Header } from '../components/shared.jsx'
+import { getProjectColor } from '../lib/colors.js'
 
 // Page « Calendrier » : grille du mois avec les échéances des tâches et des projets.
 export function CalendarPage({ projects, tasks }) {
@@ -11,10 +12,19 @@ export function CalendarPage({ projects, tasks }) {
   // `offset` = cases vides avant le 1er (semaine commençant le lundi) ; `days` = nombre de jours du mois.
   const offset = (new Date(year, index, 1).getDay() + 6) % 7
   const days = new Date(year, index + 1, 0).getDate()
+  const projectColors = new Map(projects.map((project) => [project.id, project.color]))
   // Toutes les échéances à placer dans le calendrier.
   const events = [
-    ...tasks.map((task) => ({ due: task.due, title: task.title })),
-    ...projects.map((project) => ({ due: project.due, title: project.name })),
+    ...tasks.map((task) => ({
+      due: task.due,
+      title: task.title,
+      color: getProjectColor(projectColors.get(task.projectId)),
+    })),
+    ...projects.map((project) => ({
+      due: project.due,
+      title: project.name,
+      color: getProjectColor(project.color),
+    })),
   ]
   return (
     <>
@@ -56,7 +66,7 @@ export function CalendarPage({ projects, tasks }) {
                     .filter((event) => event.due === date)
                     .map((event, eventIndex) => (
                       <div
-                        className="calendar-event task"
+                        className={`calendar-event task calendar-event-${event.color}`}
                         title={event.title}
                         key={`${date}-${eventIndex}`}
                       >
